@@ -1041,6 +1041,9 @@ img { max-width:100%; }
      * ============================================================================
      */
     const DEFAULT_ACADEMIC_YEAR = "2025/2026";
+    const DEFAULT_OFFICE_NAME = "مكتب الخدمة الاجتماعية";
+    const ACCESS_CODE_LENGTH = 6;
+    const DISPLAY_NAME_LIMIT = 120;
     const FRESH_YEAR_REPORT_SUFFIX = "_restart";
     const PREVIEW_STORAGE_KEY = "bsc_saluq_preview_state_v3";
     const INACTIVITY_LIMIT_MS = 10 * 60 * 1000; // 10 دقائق خمول للتسجيل التلقائي للخروج
@@ -1054,6 +1057,10 @@ img { max-width:100%; }
       loginBusy: false,
       loginAccountId: safeStorageGet(LOGIN_ACCOUNT_STORAGE_KEY) || "",
       changingAccessCode: false,
+      liveDirectory: readDirectory(),
+      previewDirectory: readDirectory(safeStorageGet(PREVIEW_STORAGE_KEY)?.directory),
+      savingDirectory: false,
+      directorySchoolId: "",
       syncStatus: navigator.onLine ? "online" : "offline", // online | offline | synced
 
       // جلسة المستخدم الحالية
@@ -1140,6 +1147,37 @@ img { max-width:100%; }
       };
     }
 
+    function readDirectory(saved) {
+      const source = saved?.schools;
+      const schools = {};
+      for (const school of SCHOOLS_LIST) {
+        const name = source && typeof source === "object" ? source[school.id] : school.name;
+        if (typeof name === "string" && name.trim()) schools[school.id] = name.trim();
+      }
+      return {
+        officeName: typeof saved?.officeName === "string" && saved.officeName.trim()
+          ? saved.officeName.trim() : DEFAULT_OFFICE_NAME,
+        schools
+      };
+    }
+
+    function currentDirectory() {
+      const session = appState.session;
+      const preview = session ? session.mode === "preview" : isPreviewLogin();
+      return preview ? appState.previewDirectory : appState.liveDirectory;
+    }
+
+    function activeSchools(directory = currentDirectory()) {
+      return SCHOOLS_LIST.filter((school) => Object.hasOwn(directory.schools, school.id))
+        .map((school) => ({ ...school, name:directory.schools[school.id] }));
+    }
+
+    function findActiveSchool(schoolId, directory = currentDirectory()) {
+      const school = SCHOOLS_LIST.find((entry) => entry.id === schoolId);
+      return school && Object.hasOwn(directory.schools, school.id)
+        ? { ...school, name:directory.schools[school.id] } : null;
+    }
+
     function resetVisibleData() {
       appState.settings = initialSettings();
       appState.selectedPeriod = null;
@@ -1151,6 +1189,7 @@ img { max-width:100%; }
       appState.reviews = {};
       appState.generatedCredentials = [];
       appState.issuingCodes = false;
+      appState.directorySchoolId = "";
       const printArea = document.getElementById("printableReportArea");
       if (printArea) printArea.replaceChildren();
       document.getElementById("customModalCard")?.replaceChildren();
@@ -1159,6 +1198,7 @@ img { max-width:100%; }
     function loadPreviewData() {
       resetVisibleData();
       const saved = safeStorageGet(PREVIEW_STORAGE_KEY);
+      appState.previewDirectory = readDirectory(saved?.directory);
       if (!saved || typeof saved !== "object") return;
       appState.settings = readSettings(saved.settings);
       appState.reports = saved.reports || {};
@@ -1169,7 +1209,7 @@ img { max-width:100%; }
       const storedSession = safeStorageGet(PREVIEW_STORAGE_KEY)?.session;
       if (storedSession?.mode !== "preview") return;
       if (!["school","manager"].includes(storedSession.role)) return;
-      if (storedSession.role === "school" && !SCHOOLS_LIST.some((school) => school.id === storedSession.schoolId)) return;
+      if (storedSession.role === "school" && !findActiveSchool(storedSession.schoolId, appState.previewDirectory)) return;
       loadPreviewData();
       appState.session = storedSession;
       appState.previewLogin = true;
@@ -1179,7 +1219,7 @@ img { max-width:100%; }
     function saveLocalState(session=appState.session) {
       if (appState.session?.mode !== "preview") return;
       safeStorageSet(PREVIEW_STORAGE_KEY, {
-        settings:appState.settings, reports:appState.reports, reviews:appState.reviews, session
+        settings:appState.settings, reports:appState.reports, reviews:appState.reviews, directory:appState.previewDirectory, session
       });
     }
 
@@ -1259,7 +1299,7 @@ img { max-width:100%; }
     }
 
     function getSchoolById(schoolId) {
-      return SCHOOLS_LIST.find((s) => s.id === schoolId) || SCHOOLS_LIST[0];
+      return findActiveSchool(schoolId) || SCHOOLS_LIST.find((school) => school.id === schoolId) || SCHOOLS_LIST[0];
     }
 
     /**
@@ -1421,7 +1461,7 @@ img { max-width:100%; }
 
       // استثناء أسماء المدارس الرسمية التي قد تحتوي على اسم علم (مثل مدرسة عبدالرحمن الغافقي أو ابراهيم الجراري)
       let cleaned = normalized;
-      SCHOOLS_LIST.forEach((s) => {
+      [...SCHOOLS_LIST, ...activeSchools()].forEach((s) => {
         cleaned = cleaned.split(s.name).join("");
       });
 
@@ -1481,6 +1521,7 @@ img { max-width:100%; }
           fbDb = fsMod.getFirestore(fbApp);
         }
         appState.isFirebaseConfigured = true;
+        watchLoginDirectory();
         authMod.onAuthStateChanged(fbAuth, async (user) => {
           appState.firebaseSetupState = "ready";
           if (user && appState.session?.mode !== "preview") {
@@ -1517,7 +1558,7 @@ img { max-width:100%; }
           const snap = await fsMod.getDoc(fsMod.doc(fbDb,"users",user.uid));
           if (fbAuth.currentUser?.uid !== user.uid || appState.session?.mode === "preview") return false;
           const data = snap.exists() ? snap.data() : null;
-          const school = data?.role === "school" ? SCHOOLS_LIST.find((entry) => entry.id === data.schoolId) : null;
+          const school = data?.role === "school" ? findActiveSchool(data.schoolId, appState.liveDirectory) : null;
           if (data?.role !== "manager" && !school) {
             appState.loginError = "الحساب موجود ولكن دوره غير مفعّل. تواصل مع مدير المكتب.";
             return false;
@@ -1553,6 +1594,47 @@ img { max-width:100%; }
       const main = document.getElementById("appMainContent");
       if (active && main?.contains(active) && active.matches("input,textarea,select")) return;
       renderApp();
+    }
+
+    function watchLoginDirectory() {
+      const { fsMod } = fbModules;
+      fsMod.onSnapshot(fsMod.doc(fbDb, "loginDirectory", "current"), { includeMetadataChanges:true },
+        (snapshot) => {
+          if (snapshot.exists() || !snapshot.metadata.fromCache) {
+            applyDirectory(readDirectory(snapshot.data()), "firebase");
+          }
+        }, () => {}
+      );
+    }
+
+    function applyDirectory(directory, mode) {
+      if (mode === "preview") appState.previewDirectory = directory;
+      else appState.liveDirectory = directory;
+      if (directory !== currentDirectory()) return;
+
+      const session = appState.session;
+      if (session?.role === "school" && !findActiveSchool(session.schoolId)) {
+        clearPendingEdit();
+        void performLogout("حُذفت المدرسة من قائمة الحسابات النشطة.");
+        return;
+      }
+
+      appState.generatedCredentials = appState.generatedCredentials.flatMap((card) => {
+        const school = findActiveSchool(card.id);
+        return school ? [{ ...card, name:school.name }] : [];
+      });
+      if (!findActiveSchool(appState.directorySchoolId)) appState.directorySchoolId = "";
+      if (!findActiveSchool(appState.inspectedSchoolId)) {
+        appState.inspectedSchoolId = activeSchools()[0]?.id || "";
+        appState.managerSubView = "overview";
+      }
+
+      const select = document.getElementById("loginAccountSelect");
+      if (!session && select) {
+        select.innerHTML = loginAccountOptions(appState.loginAccountId);
+        return;
+      }
+      renderRealtimeUpdate();
     }
 
     // الاستماع إلى الفترة المركزية وسجلات الحساب المصرح له بها.
@@ -1903,7 +1985,6 @@ img { max-width:100%; }
     const designPct = (value) => Number.isFinite(value) ? designNumber(value) + "٪" : "—";
     const designIcons = { beneficiaries:"people", operations:"settings", resources:"book", learning:"growth" };
     const designColors = ["#4d9ce7","#62ad7e","#f2ad50","#9879d0"];
-    const officeName = "مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي";
     const districtName = "مراقبة التربية والتعليم سلوق";
     function designIcon(name) {
       return `<svg class="design-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -1914,7 +1995,7 @@ img { max-width:100%; }
         <div class="hero-copy">
           ${period ? `<p>${escapeHtml(period)}</p>` : ""}
           <${titleTag}>${escapeHtml(title)}</${titleTag}>
-          <p>${officeName}</p>
+          <p>${escapeHtml(currentDirectory().officeName)}</p>
           ${extraClass ? `<strong>${districtName}</strong>` : ""}
           ${actions ? `<div class="design-actions">${actions}</div>` : ""}
         </div>
@@ -1990,7 +2071,13 @@ img { max-width:100%; }
       </div></section>`;
     }
     function schoolOptions(selected = "") {
-      return SCHOOLS_LIST.map((school) => `<option value="${school.id}"${school.id === selected ? " selected" : ""}>${escapeHtml(school.name)}</option>`).join("");
+      return activeSchools().map((school) => `<option value="${school.id}"${school.id === selected ? " selected" : ""}>${escapeHtml(school.name)}</option>`).join("");
+    }
+
+    function loginAccountOptions(selected) {
+      return `<option value="">اختر المكتب أو المدرسة</option>
+        <option value="manager"${selected === "manager" ? " selected" : ""}>${escapeHtml(currentDirectory().officeName)}</option>
+        <optgroup label="المدارس">${schoolOptions(selected)}</optgroup>`;
     }
 
     function authAlias(accountId) {
@@ -2019,9 +2106,7 @@ img { max-width:100%; }
           <form class="login-form" onsubmit="handleLoginSubmit();return false;">
             <label class="login-field" for="loginAccountSelect">الحساب
               <select id="loginAccountSelect" class="input-std" required oninput="rememberLoginSelection(this.value)">
-                <option value="">اختر المكتب أو المدرسة</option>
-                <option value="manager"${appState.loginAccountId === "manager" ? " selected" : ""}>مكتب المتابعة</option>
-                <optgroup label="المدارس">${schoolOptions(appState.loginAccountId)}</optgroup>
+                ${loginAccountOptions(appState.loginAccountId)}
               </select>
             </label>
             <div class="login-field"><label for="loginCodeInput">رمز الدخول</label>
@@ -2037,7 +2122,7 @@ img { max-width:100%; }
             ${preview
               ? `<p>رموز المعاينة على هذا الجهاز</p>
                 <div class="design-actions">
-                  <button type="button" class="btn btn-outline" onclick="fillPreviewCode('s01')">تعبئة رمز معاينة المدرسة</button>
+                  ${activeSchools().length ? `<button type="button" class="btn btn-outline" onclick="fillPreviewCode('${activeSchools()[0].id}')">تعبئة رمز معاينة المدرسة</button>` : ""}
                   <button type="button" class="btn btn-outline" onclick="fillPreviewCode('manager')">تعبئة رمز معاينة المكتب</button>
                 </div>
                 ${appState.firebaseSetupState !== "missing" ? `<button type="button" class="btn btn-outline" onclick="setPreviewLogin(false)">العودة للدخول الفعلي</button>` : ""}`
@@ -2085,7 +2170,7 @@ img { max-width:100%; }
     }
     function renderOfficeStatusCards(stats) {
       const entries = [
-        ["all","إجمالي المدارس",SCHOOLS_LIST.length,"var(--navy-700)"],
+        ["all","إجمالي المدارس",stats.schoolRows.length,"var(--navy-700)"],
         ["submitted","مسلّمة",stats.submittedCount,"var(--score-green)"],
         ["draft","مسودات",stats.draftCount,"var(--score-yellow)"],
         ["not_started","لم تبدأ",stats.notStartedCount,"var(--text-muted)"],
@@ -2146,7 +2231,7 @@ img { max-width:100%; }
       const field = document.getElementById("loginCodeInput");
       const accountId = account?.value;
       const code = field?.value;
-      if (accountId !== "manager" && !SCHOOLS_LIST.some((school) => school.id === accountId)) {
+      if (accountId !== "manager" && !findActiveSchool(accountId)) {
         renderLoginError("اختر المكتب أو المدرسة من القائمة.");
         return;
       }
@@ -2208,6 +2293,11 @@ img { max-width:100%; }
       stopFirestoreRealtimeListeners();
       loadPreviewData();
       const manager = accountId === "manager";
+      if (!manager && !findActiveSchool(accountId, appState.previewDirectory)) {
+        renderApp();
+        renderLoginError("حُذفت هذه المدرسة من القائمة.");
+        return;
+      }
       appState.session = {
         uid:"preview_" + accountId, role:manager ? "manager" : "school",
         schoolId:manager ? null : accountId, mode:"preview"
@@ -3030,7 +3120,7 @@ img { max-width:100%; }
       const kpiAgg = {};
       KPIS_DATA.forEach((k) => { kpiAgg[k.id] = []; });
 
-      SCHOOLS_LIST.forEach((school) => {
+      activeSchools().forEach((school) => {
         const docId = getReportDocId(school.id, y, q);
         const rep = appState.reports[docId] || null;
         const rev = appState.reviews[docId] || {};
@@ -3133,7 +3223,7 @@ img { max-width:100%; }
           ? stats.officeAxisAverages[axis.id] : null
       ]));
 
-      // فلترة وترتيب المدارس الـ 23
+      // فلترة وترتيب المدارس النشطة
       let rows = stats.schoolRows.filter((r) => {
         if (appState.managerFilterStatus === "submitted" && r.statusKey !== "submitted") return false;
         if (appState.managerFilterStatus === "draft" && r.statusKey !== "draft") return false;
@@ -3186,18 +3276,18 @@ img { max-width:100%; }
         </div>
       </div>
 
-      <!-- قائمة الـ 23 مدرسة مع البحث والترتيب والفتح المباشر -->
+      <!-- قائمة المدارس مع البحث والترتيب والفتح المباشر -->
       <div class="bsc-card">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
           <h3 style="margin:0;font-size:1.12rem;font-weight:900;color:var(--navy-700);">
-            🏫 قائمة المؤسسات التعليمية (المدارس الـ 23) — ترتيب ومتابعة لحظية
+            🏫 قائمة المؤسسات التعليمية (${stats.schoolRows.length} مدرسة)
           </h3>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <input type="search" class="input-std" style="width:200px;min-height:42px;" placeholder="🔍 ابحث باسم المدرسة..." value="${escapeHtml(appState.managerSearchQuery)}" oninput="onManagerSearchInput(this.value)" />
             <select class="input-std" style="width:185px;min-height:42px;font-weight:700;" onchange="onManagerSortChange(this.value)">
               <option value="score_desc" ${appState.managerSortBy === "score_desc" ? "selected" : ""}>ترتيب: الأعلى نتيجة أولاً</option>
               <option value="score_asc" ${appState.managerSortBy === "score_asc" ? "selected" : ""}>ترتيب: الأقل نتيجة أولاً</option>
-              <option value="num_asc" ${appState.managerSortBy === "num_asc" ? "selected" : ""}>ترتيب: التسلسل الرسمي (1-23)</option>
+              <option value="num_asc" ${appState.managerSortBy === "num_asc" ? "selected" : ""}>ترتيب: التسلسل الرسمي</option>
             </select>
           </div>
         </div>
@@ -3261,6 +3351,7 @@ img { max-width:100%; }
     };
 
     window.inspectSchoolAsManager = function(schoolId, targetView) {
+      if (appState.session?.role !== "manager" || !findActiveSchool(schoolId)) return;
       appState.inspectedSchoolId = schoolId;
       if (targetView === "fill") {
         appState.managerSubView = "inspectSchoolFill";
@@ -3296,11 +3387,11 @@ img { max-width:100%; }
 
     // شاشة "مراجعة المكتب - متابعة المدارس" بنفس أعمدة الورقة الثالثة في ملف الإكسل
     function renderManagerReviewSheetScreen() {
-      if (appState.managerSubView === "inspectSchoolFill") {
+      if (appState.managerSubView === "inspectSchoolFill" && findActiveSchool(appState.inspectedSchoolId)) {
         return `
         <div style="margin-bottom:12px;">
           <button type="button" class="btn btn-outline" onclick="exitManagerSchoolInspect()">
-            🔙 العودة إلى جدول مراجعة وتدقيق المدارس الـ 23
+            🔙 العودة إلى جدول مراجعة وتدقيق المدارس
           </button>
         </div>
         ${renderSchoolFillScreen(appState.inspectedSchoolId)}`;
@@ -3397,9 +3488,9 @@ img { max-width:100%; }
             </tbody>
             <tfoot>
               <tr style="background:#D9E1F2;color:#1F4E78;font-weight:900;">
-                <td colspan="5" style="padding:12px;">إجمالي المدارس المستهدفة (23) / متوسط نسبة تحقق المستهدف العام:</td>
+                <td colspan="5" style="padding:12px;">إجمالي المدارس المستهدفة (${stats.schoolRows.length}) / متوسط نسبة تحقق المستهدف العام:</td>
                 <td style="text-align:center;font-size:1.05rem;">${stats.officeAverage}%</td>
-                <td colspan="4" style="padding:12px;">عدد البطاقات المكتملة: ${stats.submittedCount} من 23</td>
+                <td colspan="4" style="padding:12px;">عدد البطاقات المكتملة: ${stats.submittedCount} من ${stats.schoolRows.length}</td>
               </tr>
             </tfoot>
           </table>
@@ -3536,7 +3627,7 @@ img { max-width:100%; }
 
         <!-- جدول أداء المؤشرات العشرة على مستوى المراقبة -->
         <h3 style="margin:14px 0 10px;font-size:1.05rem;font-weight:900;color:var(--navy-700);">
-          📈 تحليل أداء المؤشرات العشرة على مستوى المدارس الـ 23 (من الأعلى إلى الأضعف)
+          📈 تحليل أداء المؤشرات العشرة على مستوى المدارس النشطة
         </h3>
         <div class="table-responsive">
           <table class="official-table">
@@ -3561,7 +3652,7 @@ img { max-width:100%; }
                   <td style="font-weight:700;">${escapeHtml(item.kpi.axisSchool)}</td>
                   <td style="font-weight:800;">${escapeHtml(item.kpi.kpiSchool)}</td>
                   <td style="text-align:center;font-weight:800;">${getKpiTarget(item.kpi.id, q)}${u}</td>
-                  <td style="text-align:center;font-weight:700;">${item.count} من 23</td>
+                  <td style="text-align:center;font-weight:700;">${item.count} من ${stats.schoolRows.length}</td>
                   <td style="text-align:center;">
                     <span class="score-badge ${meta.cssClass}">${(item.avg ?? 0) + "%"}</span>
                   </td>
@@ -3573,14 +3664,13 @@ img { max-width:100%; }
         </div>
       </div>
 
-      <!-- معاينة وتصدير بطاقة مدرسة محددة -->
-      <div class="bsc-card">
+      ${stats.schoolRows.length ? `<div class="bsc-card">
         <h3 style="margin:0 0 10px;font-size:1.05rem;font-weight:900;color:var(--navy-700);">
           🏫 استعراض أو تصدير تقرير مدرسة محددة
         </h3>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
           <select id="mgrSelectSchoolExport" class="input-std" style="max-width:300px;font-weight:800;" onchange="appState.inspectedSchoolId=this.value;renderApp();">
-            ${SCHOOLS_LIST.map((s) => `<option value="${s.id}" ${appState.inspectedSchoolId === s.id ? "selected" : ""}>${s.num}. ${escapeHtml(s.name)}</option>`).join("")}
+            ${schoolOptions(appState.inspectedSchoolId)}
           </select>
           <button type="button" class="btn btn-primary" onclick="exportExcelWorkbook(appState.inspectedSchoolId)">
             📊 تصدير إكسل هذه المدرسة (.xlsx)
@@ -3589,7 +3679,7 @@ img { max-width:100%; }
             🖨️ طباعة بطاقة هذه المدرسة A4
           </button>
         </div>
-      </div>`;
+      </div>` : ""}`;
     }
 
     /**
@@ -3608,7 +3698,7 @@ img { max-width:100%; }
           <div>
             <span style="font-size:0.82rem;color:var(--text-muted);font-weight:700;">الحساب المسجل حالياً:</span>
             <h2 style="margin:2px 0;font-size:1.22rem;font-weight:900;color:var(--navy-700);">
-              ${isManager ? "🏛️ مدير مكتب الخدمة الاجتماعية والصحة المدرسية – سلوق" : `🏫 مدرسة: ${escapeHtml(schoolObj ? schoolObj.name : "")}`}
+              ${isManager ? `🏛️ مدير ${escapeHtml(currentDirectory().officeName)} – سلوق` : `🏫 مدرسة: ${escapeHtml(schoolObj ? schoolObj.name : "")}`}
             </h2>
             ${appState.session.mode === "preview" ? '<p class="field-hint">المعاينة المحلية</p>' : ""}
           </div>
@@ -3641,12 +3731,148 @@ img { max-width:100%; }
       ${isManager ? renderManagerAdminSettingsSection() : ""}`;
     }
 
+    function renderDirectorySettings() {
+      const directory = currentDirectory();
+      const selected = findActiveSchool(appState.directorySchoolId);
+      return `<section class="bsc-card">
+        <h3 style="margin:0 0 10px;color:var(--navy-700);">إدارة المكتب والمدارس</h3>
+        <form class="login-form" onsubmit="saveOfficeDisplayName(this);return false;">
+          <label class="login-field">اسم المكتب
+            <input name="officeName" class="input-std" value="${escapeHtml(directory.officeName)}" maxlength="${DISPLAY_NAME_LIMIT}" required />
+          </label>
+          <button type="submit" class="btn btn-primary">حفظ اسم المكتب</button>
+        </form>
+        ${activeSchools().length ? `<form class="login-form" style="margin-top:16px;" onsubmit="saveSchoolDisplayName(this);return false;">
+          <label class="login-field">المدرسة
+            <select name="schoolId" class="input-std" onchange="selectDirectorySchool(this.form)" required>
+              <option value="">اختر المدرسة</option>
+              ${schoolOptions(selected?.id)}
+            </select>
+          </label>
+          <label class="login-field">اسم المدرسة
+            <input name="schoolName" class="input-std" value="${escapeHtml(selected?.name || "")}" maxlength="${DISPLAY_NAME_LIMIT}" required />
+          </label>
+          <div class="design-actions">
+            <button type="submit" class="btn btn-primary">حفظ اسم المدرسة</button>
+            <button type="button" class="btn btn-danger" onclick="confirmSchoolDeletion(this.form.elements.schoolId.value)" ${selected ? "" : "disabled"}>حذف المدرسة</button>
+          </div>
+        </form>` : `<p class="field-hint">قائمة المدارس النشطة فارغة.</p>`}
+      </section>`;
+    }
+
+    window.selectDirectorySchool = function(form) {
+      const school = findActiveSchool(form.elements.schoolId.value);
+      appState.directorySchoolId = school?.id || "";
+      form.elements.schoolName.value = school?.name || "";
+      form.querySelector(".btn-danger").disabled = !school;
+    };
+
+    function directoryAfterChange(directory, change) {
+      const next = readDirectory(directory);
+      if (change.officeName) next.officeName = change.officeName;
+      if (change.schoolId) {
+        if (!Object.hasOwn(next.schools, change.schoolId)) {
+          throw Object.assign(new Error("School removed"), { code:"school-removed" });
+        }
+        if (change.remove) delete next.schools[change.schoolId];
+        else next.schools[change.schoolId] = change.schoolName;
+      }
+      return next;
+    }
+
+    async function saveDirectoryChange(change, successMessage) {
+      const session = appState.session;
+      if (session?.role !== "manager" || appState.savingDirectory) return;
+      if (appState.issuingCodes || appState.changingAccessCode) {
+        showToast("انتظر اكتمال عملية الرموز ثم حاول مجددًا.", "warning");
+        return;
+      }
+      appState.savingDirectory = true;
+      try {
+        if (session.mode === "preview") {
+          applyDirectory(directoryAfterChange(appState.previewDirectory, change), "preview");
+          saveLocalState();
+        } else {
+          if (!fbDb || !fbModules || fbAuth?.currentUser?.uid !== session.uid) return;
+          const { fsMod } = fbModules;
+          const ref = fsMod.doc(fbDb, "loginDirectory", "current");
+          await fsMod.runTransaction(fbDb, async (transaction) => {
+            const saved = await transaction.get(ref);
+            const directory = readDirectory(saved.data());
+            const next = directoryAfterChange(directory, change);
+            transaction.set(ref, next);
+            if (change.schoolId) {
+              const schoolRef = fsMod.doc(fbDb, "schools", change.schoolId);
+              transaction.set(schoolRef, {
+                name:change.remove ? directory.schools[change.schoolId] : change.schoolName,
+                active:!change.remove
+              }, { merge:true });
+            }
+          });
+        }
+
+        if (appState.session === session) {
+          renderApp();
+          showToast(successMessage, "success");
+        }
+      } catch (error) {
+        if (appState.session === session) {
+          const message = error.code === "school-removed" ? "حُذفت هذه المدرسة من القائمة."
+            : error.code === "permission-denied" ? "تعذر الحفظ. انشر قواعد Firebase المحدّثة لحساب المدير."
+            : "تعذر الحفظ. تحقق من الاتصال وحاول مجددًا.";
+          showToast(message, "error");
+        }
+      } finally {
+        appState.savingDirectory = false;
+      }
+    }
+
+    function enteredDisplayName(input) {
+      const name = input.value.trim();
+      if (name && name.length <= DISPLAY_NAME_LIMIT) return name;
+      showToast("أدخل اسمًا بين 1 و" + DISPLAY_NAME_LIMIT + " حرفًا.", "error");
+      return "";
+    }
+
+    window.saveOfficeDisplayName = function(form) {
+      const officeName = enteredDisplayName(form.elements.officeName);
+      if (officeName) return saveDirectoryChange({ officeName }, "تم حفظ اسم المكتب.");
+    };
+
+    window.saveSchoolDisplayName = function(form) {
+      const school = findActiveSchool(form.elements.schoolId.value);
+      const schoolName = enteredDisplayName(form.elements.schoolName);
+      if (!school) {
+        showToast("اختر المدرسة من القائمة.", "warning");
+        return;
+      }
+      if (schoolName) return saveDirectoryChange({ schoolId:school.id, schoolName }, "تم حفظ اسم المدرسة.");
+    };
+
+    window.confirmSchoolDeletion = function(schoolId) {
+      const school = findActiveSchool(schoolId);
+      if (appState.session?.role !== "manager" || !school) return;
+      openCustomModal(`
+        <h3>حذف مدرسة ${escapeHtml(school.name)}</h3>
+        <p>سيُوقَف دخول المدرسة وتُزال من قوائم المنظومة. تقاريرها السابقة متاحة في النسخة الاحتياطية للمكتب.</p>
+        <div class="design-actions">
+          <button type="button" class="btn btn-danger" onclick="deleteDirectorySchool('${school.id}')">تأكيد الحذف</button>
+          <button type="button" class="btn btn-outline" onclick="closeCustomModal()">إلغاء</button>
+        </div>`);
+    };
+
+    window.deleteDirectorySchool = function(schoolId) {
+      if (appState.session?.role !== "manager" || !findActiveSchool(schoolId)) return;
+      closeCustomModal();
+      return saveDirectoryChange({ schoolId, remove:true }, "تم حذف المدرسة من القائمة وإيقاف دخولها.");
+    };
+
     function renderAccessCodeForm(forSchool = false) {
       return `<section class="bsc-card">
         <h3 style="margin:0 0 8px;font-size:1.08rem;font-weight:900;color:var(--navy-700);">
           ${forSchool ? "تغيير رمز مدرسة من المكتب" : "تغيير رمز الدخول"}
         </h3>
-        <p class="field-hint">اختر رمزًا جديدًا من 12 خانة على الأقل.</p>
+        <p class="field-hint">اختر رمزًا جديدًا من ${ACCESS_CODE_LENGTH} خانات على الأقل.</p>
         <form class="login-form" onsubmit="changeAccessCode(this);return false;">
           ${forSchool ? `<label class="login-field">المدرسة
             <select name="schoolId" class="input-std" required>
@@ -3658,7 +3884,7 @@ img { max-width:100%; }
             <input name="currentCode" type="password" dir="ltr" class="input-std" autocomplete="current-password" required />
           </label>
           <label class="login-field">الرمز الجديد
-            <input name="newCode" type="password" dir="ltr" class="input-std" autocomplete="new-password" minlength="12" required />
+            <input name="newCode" type="password" dir="ltr" class="input-std" autocomplete="new-password" minlength="${ACCESS_CODE_LENGTH}" required />
           </label>
           <label class="login-field">تأكيد الرمز الجديد
             <input name="confirmCode" type="password" dir="ltr" class="input-std" autocomplete="new-password" required />
@@ -3671,6 +3897,7 @@ img { max-width:100%; }
     function renderManagerAdminSettingsSection() {
       const s = appState.settings;
       return `
+      ${renderDirectorySettings()}
       <!-- إعدادات المكتب المركزية (الربع، العام، رقم واتساب، موعد الإغلاق) -->
       <div class="bsc-card">
         <h3 style="margin:0 0 12px;font-size:1.12rem;font-weight:900;color:var(--navy-700);">
@@ -3755,7 +3982,7 @@ img { max-width:100%; }
           ? "إصدار رموز المدارس متاح من حساب المكتب الفعلي."
           : "أنشئ رموزًا للمدارس الجديدة وسلّم كل مدرسة بطاقتها على حدة."}</p>
         <div class="design-actions">
-          <button type="button" class="btn btn-success" onclick="generateSchoolCodes()" ${appState.issuingCodes || appState.session.mode !== "firebase" ? "disabled" : ""}>
+          <button type="button" class="btn btn-success" onclick="generateSchoolCodes()" ${appState.issuingCodes || !activeSchools().length || appState.session.mode !== "firebase" ? "disabled" : ""}>
             ${appState.issuingCodes ? "جارٍ إصدار الرموز…" : "إصدار رموز المدارس"}
           </button>
           ${appState.generatedCredentials.some((entry) => entry.code) ? `<button type="button" class="btn btn-primary" onclick="printCredentialsCards()">طباعة بطاقات الرموز</button>` : ""}
@@ -3769,7 +3996,7 @@ img { max-width:100%; }
         </div>` : ""}
       </div>
 
-      ${appState.session.mode === "firebase" ? renderAccessCodeForm(true) : ""}
+      ${appState.session.mode === "firebase" && activeSchools().length ? renderAccessCodeForm(true) : ""}
 
       <!-- النسخ الاحتياطي والاستعادة (Backup & Restore JSON) -->
       <div class="bsc-card">
@@ -3828,20 +4055,20 @@ img { max-width:100%; }
           !fbModules || appState.changingAccessCode) return;
 
       const schoolField = form.elements.namedItem("schoolId");
-      const school = schoolField && SCHOOLS_LIST.find((entry) => entry.id === schoolField.value);
+      const school = schoolField && findActiveSchool(schoolField.value);
       if (schoolField && (session.role !== "manager" || !school)) {
         showToast("اختر مدرسة من القائمة.", "error");
         return;
       }
-      if (school && appState.issuingCodes) {
-        showToast("انتظر اكتمال إصدار الرموز، ثم غيّر رمز المدرسة.", "warning");
+      if (school && (appState.issuingCodes || appState.savingDirectory)) {
+        showToast("انتظر اكتمال إدارة المدارس والرموز، ثم حاول مجددًا.", "warning");
         return;
       }
       const current = form.elements.namedItem("currentCode").value;
       const next = form.elements.namedItem("newCode").value;
       const confirmation = form.elements.namedItem("confirmCode").value;
-      if (!current || next.length < 12 || next !== next.trim()) {
-        showToast("أدخل الرمز الحالي ورمزًا جديدًا من 12 خانة على الأقل دون مسافات في البداية أو النهاية.", "error");
+      if (!current || next.length < ACCESS_CODE_LENGTH || next !== next.trim()) {
+        showToast("أدخل الرمز الحالي ورمزًا جديدًا من 6 خانات على الأقل دون مسافات في البداية أو النهاية.", "error");
         return;
       }
       if (next !== confirmation) {
@@ -3939,22 +4166,24 @@ img { max-width:100%; }
 
     function generateAccessSecret() {
       const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      const bytes = crypto.getRandomValues(new Uint8Array(12));
+      const bytes = crypto.getRandomValues(new Uint8Array(ACCESS_CODE_LENGTH));
       return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
     }
 
     window.generateSchoolCodes = async function() {
       const session = appState.session;
       if (session?.role !== "manager" || session.mode !== "firebase" || appState.issuingCodes ||
-          appState.changingAccessCode || !fbModules || !fbDb || fbAuth?.currentUser?.uid !== session.uid) return;
+          appState.changingAccessCode || appState.savingDirectory || !fbModules || !fbDb ||
+          fbAuth?.currentUser?.uid !== session.uid) return;
       const { authMod, fsMod } = fbModules;
       const results = new Map(appState.generatedCredentials.map((entry) => [entry.id, entry]));
       appState.issuingCodes = true;
       renderApp();
       try {
         await withSecondaryAuth("school-code-setup", async (secondaryAuth) => {
-          for (const school of SCHOOLS_LIST) {
+          for (const school of activeSchools()) {
             if (appState.session !== session) break;
+            if (!findActiveSchool(school.id)) continue;
             if (results.get(school.id)?.code) continue;
             const secret = generateAccessSecret();
             let user;
@@ -3991,7 +4220,10 @@ img { max-width:100%; }
       } finally {
         if (appState.session === session) {
           appState.issuingCodes = false;
-          appState.generatedCredentials = Array.from(results.values());
+          appState.generatedCredentials = Array.from(results.values()).flatMap((card) => {
+            const school = findActiveSchool(card.id);
+            return school ? [{ ...card, name:school.name }] : [];
+          });
           const count = appState.generatedCredentials.filter((entry) => entry.code).length;
           if (count) showToast("بطاقات الرموز الجاهزة للتسليم " + count, "success");
           renderApp();
@@ -4001,7 +4233,10 @@ img { max-width:100%; }
 
     window.printCredentialsCards = function() {
       if (appState.session?.role !== "manager") return;
-      const issued = appState.generatedCredentials.filter((entry) => entry.code);
+      const issued = appState.generatedCredentials.flatMap((entry) => {
+        const school = findActiveSchool(entry.id);
+        return entry.code && school ? [{ ...entry, name:school.name }] : [];
+      });
       const printArea = document.getElementById("printableReportArea");
       if (!printArea || !issued.length) return;
       printArea.innerHTML = `
@@ -4022,7 +4257,8 @@ img { max-width:100%; }
     window.downloadJsonBackup = function() {
       const payload = {
         exportedAt: new Date().toISOString(),
-        office: "مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي - مراقبة التربية والتعليم سلوق",
+        office: currentDirectory().officeName + " - مراقبة التربية والتعليم سلوق",
+        directory: currentDirectory(),
         settings: appState.settings,
         reports: appState.reports,
         reviews: appState.reviews
@@ -4269,14 +4505,14 @@ img { max-width:100%; }
     // توليد المصنف الكامل (.xlsx) بأوراقه الأربع الرسمية
     function generateOfficialXlsxBlob(targetScope) {
       const isOfficeAll = targetScope === "ALL" && appState.session && appState.session.role === "manager";
-      const schoolId = (!isOfficeAll && targetScope && targetScope !== "ALL")
-        ? targetScope
-        : (appState.session && appState.session.schoolId ? appState.session.schoolId : appState.inspectedSchoolId || "s01");
-
-      const schoolObj = getSchoolById(schoolId);
+      const schools = activeSchools();
+      const schoolObj = isOfficeAll
+        ? findActiveSchool(appState.inspectedSchoolId) || schools[0]
+        : findActiveSchool(targetScope || appState.session?.schoolId || appState.inspectedSchoolId);
+      const schoolId = schoolObj?.id;
       const q = activeQuarter();
       const y = activeYear();
-      const { report } = getOrCreateSchoolReport(schoolId, y, q);
+      const report = schoolId ? getOrCreateSchoolReport(schoolId, y, q).report : { values:{} };
       const summary = calculateReportSummary(report, q);
 
       // ----------------------------------------------------------------------
@@ -4374,7 +4610,7 @@ img { max-width:100%; }
           ht: 24,
           cells: [
             { v: "اسم المدرسة:", s: 9 },
-            { v: isOfficeAll ? "ملخص المراقبة / نموذج مدرسة: " + schoolObj.name : schoolObj.name, s: 9 },
+            { v: isOfficeAll ? (schoolObj ? "ملخص المراقبة / نموذج مدرسة: " + schoolObj.name : "ملخص المراقبة") : (schoolObj?.name || ""), s: 9 },
             null,
             { v: "المراقبة / المكتب:", s: 9 },
             { v: "مراقبة التربية والتعليم سلوق", s: 3 },
@@ -4476,9 +4712,9 @@ img { max-width:100%; }
       });
 
       // ----------------------------------------------------------------------
-      // الورقة 3: مراجعة المكتب - متابعة المدارس (A1:I27)
+      // الورقة 3: مراجعة المكتب - متابعة المدارس
       // ملاحظة الأمان والخصوصية: إذا صدّرت المدرسة ملفها، تُملأ بيانات مدرستها فقط في الورقة الثالثة.
-      // وإذا صدّر المدير، تُملأ بيانات جميع المدارس الـ 23.
+      // وإذا صدّر المدير، تُملأ بيانات المدارس النشطة.
       // ----------------------------------------------------------------------
       const sheet3Rows = [
         {
@@ -4510,7 +4746,7 @@ img { max-width:100%; }
       let sumRatiosSheet3 = 0;
       let countRatiosSheet3 = 0;
 
-      SCHOOLS_LIST.forEach((s, idx) => {
+      schools.forEach((s, idx) => {
         const rowNum = idx + 4;
         const includeData = isOfficeAll || s.id === schoolId;
         const docId = getReportDocId(s.id, y, q);
@@ -4551,20 +4787,26 @@ img { max-width:100%; }
       });
 
       const cachedSheet3Avg = countRatiosSheet3 > 0 ? sumRatiosSheet3 / countRatiosSheet3 : "";
+      const lastSchoolRow = 3 + schools.length;
+      const totalsRow = lastSchoolRow + 1;
+      const completionLabel = `عدد البطاقات المكتملة: ${completedCountForSheet3} من ${schools.length}`;
       sheet3Rows.push({
-        r: 27,
+        r: totalsRow,
         ht: 28,
         cells: [
-          { v: "إجمالي المدارس المستهدفة (23) / متوسط نسبة تحقق المستهدف العام:", s: 7 },
+          { v: `إجمالي المدارس المستهدفة (${schools.length}) / متوسط نسبة تحقق المستهدف العام:`, s: 7 },
           { v: "", s: 7 }, { v: "", s: 7 }, { v: "", s: 7 }, { v: "", s: 7 },
-          { f: 'IFERROR(AVERAGE(F4:F26),"")', v: cachedSheet3Avg, s: 8 },
-          { f: '"عدد البطاقات المكتملة: " & COUNTIF(D4:D26,"مكتمل") & " من " & COUNTA(B4:B26)', v: `عدد البطاقات المكتملة: ${completedCountForSheet3} من 23`, s: 7 },
+          schools.length ? { f: `IFERROR(AVERAGE(F4:F${lastSchoolRow}),"")`, v:cachedSheet3Avg, s:8 } : { v:"", s:8 },
+          schools.length ? {
+            f: `"عدد البطاقات المكتملة: " & COUNTIF(D4:D${lastSchoolRow},"مكتمل") & " من " & COUNTA(B4:B${lastSchoolRow})`,
+            v:completionLabel, s:7
+          } : { v:completionLabel, s:7 },
           { v: "", s: 7 }, { v: "", s: 7 }
         ]
       });
 
       const sheet3Xml = buildWorksheetXml({
-        dimension: "A1:I27",
+        dimension: `A1:I${totalsRow}`,
         cols: [
           { min: 1, max: 1, width: 5 },
           { min: 2, max: 2, width: 28 },
@@ -4576,7 +4818,7 @@ img { max-width:100%; }
           { min: 9, max: 9, width: 18 }
         ],
         rows: sheet3Rows,
-        merges: ["A1:I1", "A27:E27", "G27:I27"]
+        merges: ["A1:I1", `A${totalsRow}:E${totalsRow}`, `G${totalsRow}:I${totalsRow}`]
       });
 
       // ----------------------------------------------------------------------
@@ -4722,11 +4964,8 @@ img { max-width:100%; }
 
     window.exportExcelWorkbook = function(targetScope) {
       const isOfficeAll = targetScope === "ALL" && appState.session && appState.session.role === "manager";
-      const schoolObj = getSchoolById(
-        (!isOfficeAll && targetScope && targetScope !== "ALL")
-          ? targetScope
-          : (appState.session && appState.session.schoolId ? appState.session.schoolId : appState.inspectedSchoolId || "s01")
-      );
+      const schoolObj = findActiveSchool(targetScope || appState.session?.schoolId || appState.inspectedSchoolId);
+      if (!isOfficeAll && !schoolObj) return;
       const q = activeQuarter();
       const filename = isOfficeAll
         ? `بطاقة_الأداء_المتوازن_مراقبة_سلوق_${sanitizeYearKey(activeYear())}_الربع_${q}.xlsx`
@@ -4765,7 +5004,7 @@ img { max-width:100%; }
           `*بطاقة الأداء المتوازن – مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي*\n` +
           `*مراقبة التربية والتعليم سلوق*\n` +
           `العام الدراسي: ${y} | ${QUARTER_NAMES[q]}\n` +
-          `• إجمالي المدارس: 23 مدرسة\n` +
+          `• إجمالي المدارس: ${stats.schoolRows.length} مدرسة\n` +
           `• البطاقات المعتمدة: ${stats.submittedCount} مدرسة\n` +
           `• المسودات قيد التعبئة: ${stats.draftCount} مدرسة\n` +
           `• المتوسط العام لنسبة تحقق المستهدف بالمراقبة: *${stats.officeAverage}%*\n` +
@@ -4773,7 +5012,8 @@ img { max-width:100%; }
           `(مرفق ملف الإكسل الرسمي الموحد .xlsx)`;
       } else {
         const schoolId = targetScope || (appState.session && appState.session.schoolId) || "s01";
-        const school = getSchoolById(schoolId);
+        const school = findActiveSchool(schoolId);
+        if (!school) return;
         const { report } = getOrCreateSchoolReport(schoolId, y, q);
         const summary = calculateReportSummary(report, q);
         filename = `بطاقة_الأداء_${school.name.replace(/\s+/g, "_")}_${sanitizeYearKey(activeYear())}_الربع_${q}.xlsx`;
@@ -4831,7 +5071,7 @@ img { max-width:100%; }
           <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:12px;">
             <h2 style="margin:0;font-size:15pt;">وزارة التربية والتعليم — مراقبة التربية والتعليم سلوق</h2>
             <h3 style="margin:4px 0;font-size:13pt;">مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي</h3>
-            <p style="margin:2px 0 0;font-weight:700;">سجل مراجعة وتدقيق بطاقات الأداء المتوازن للمدارس (23 مدرسة) — ${QUARTER_NAMES[q]} (${escapeHtml(y)})</p>
+            <p style="margin:2px 0 0;font-weight:700;">سجل مراجعة وتدقيق بطاقات الأداء المتوازن للمدارس (${stats.schoolRows.length} مدرسة) — ${QUARTER_NAMES[q]} (${escapeHtml(y)})</p>
           </div>
           <table class="print-table">
             <thead>
@@ -4870,7 +5110,7 @@ img { max-width:100%; }
               <tr>
                 <th colspan="5">المتوسط العام لنسبة تحقق المستهدف بالمراقبة</th>
                 <th>${stats.officeAverage}%</th>
-                <th colspan="3">عدد البطاقات المكتملة: ${stats.submittedCount} من 23</th>
+                <th colspan="3">عدد البطاقات المكتملة: ${stats.submittedCount} من ${stats.schoolRows.length}</th>
               </tr>
             </tfoot>
           </table>
@@ -4881,7 +5121,8 @@ img { max-width:100%; }
         `;
       } else {
         const sid = schoolIdParam || (appState.session && appState.session.schoolId) || "s01";
-        const school = getSchoolById(sid);
+        const school = findActiveSchool(sid);
+        if (!school) return;
         const { report } = getOrCreateSchoolReport(sid, y, q);
         const summary = calculateReportSummary(report, q);
 
@@ -4963,7 +5204,7 @@ img { max-width:100%; }
             <div style="width:48px;height:48px;border-radius:14px;background:#3B82F6;color:#FFF;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.3rem;flex-shrink:0;">1</div>
             <div>
               <strong style="font-size:1.02rem;color:var(--navy-700);">سجّل الدخول برمزك</strong>
-              <p style="margin:2px 0 0;font-size:0.88rem;color:var(--text-muted);">اختر اسم المدرسة أو مكتب المتابعة ثم اكتب رمز الدخول.</p>
+              <p style="margin:2px 0 0;font-size:0.88rem;color:var(--text-muted);">اختر اسم المدرسة أو المكتب ثم اكتب رمز الدخول.</p>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:12px;background:var(--surface-soft);padding:12px;border-radius:16px;border:1px solid var(--surface-border);">

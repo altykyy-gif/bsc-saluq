@@ -1,5 +1,5 @@
 /* أصول عامة فقط. بيانات الحساب والتقارير يديرها Firebase وIndexedDB في الصفحة. */
-const VERSION = 'saluq-bsc-access-v4';
+const VERSION = 'saluq-bsc-directory-v5';
 const PREFIX = 'saluq-bsc:' + self.registration.scope + ':';
 const CORE = PREFIX + VERSION;
 const ASSETS = CORE + ':assets';
