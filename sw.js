@@ -1,13 +1,13 @@
 /* أصول عامة فقط. بيانات الحساب والتقارير يديرها Firebase وIndexedDB في الصفحة. */
-const VERSION = 'saluq-bsc-periods-v3';
+const VERSION = 'saluq-bsc-access-v4';
 const PREFIX = 'saluq-bsc:' + self.registration.scope + ':';
 const CORE = PREFIX + VERSION;
 const ASSETS = CORE + ':assets';
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const CAIRO = 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap';
 const FILES = [
-  './index.html', './manifest.json', './assets/icon-192.png',
-  './assets/icon-512.png', './assets/maskable-512.png'
+  './index.html', './manifest.json', './icon-192.png',
+  './icon-512.png', './maskable-512.png'
 ];
 const MODULES = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'];
 const absolute = path => new URL(path, self.registration.scope).href;

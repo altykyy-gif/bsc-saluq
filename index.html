@@ -12,8 +12,8 @@
 
   <!-- ربط ملف تطبيق الهاتف PWA وخط Cairo العربي -->
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./assets/icon-192.png">
-  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous" />
@@ -600,7 +600,7 @@ img { max-width:100%; }
   </svg>
   <div id="splashScreen" class="splash-screen" role="status">
     <div>
-      <img class="splash-logo-box" src="./assets/icon-192.png" alt="">
+      <img class="splash-logo-box" src="./icon-192.png" alt="">
       <h1>بطاقة الأداء المتوازن</h1>
       <p>مراقبة التربية والتعليم سلوق</p>
       <div class="splash-meter" aria-hidden="true"><div id="splashProgress"></div></div>
@@ -612,7 +612,7 @@ img { max-width:100%; }
       <header id="topHeader" class="top-header no-print" hidden>
         <div class="header-inner">
           <div class="header-brand">
-            <img class="header-mark" src="./assets/icon-192.png" alt="">
+            <img class="header-mark" src="./icon-192.png" alt="">
             <div><strong class="header-title" id="headerMainTitle">بطاقة الأداء المتوازن</strong>
               <p class="header-subtitle" id="headerSubTitle">مراقبة التربية والتعليم سلوق</p></div>
           </div>
@@ -675,9 +675,9 @@ img { max-width:100%; }
       measurementId: "G-HC6HVGF8FT"
     };
 
-    // معرّفات داخلية للمصادقة. يستخدم الأشخاص الرمز الكامل فقط.
+    // معرّفات داخلية للمصادقة. يختار المستخدم حسابه ويكتب رمز الدخول.
     const AUTH_ALIAS_DOMAIN = "bsc-saluq.app";
-    const OFFICE_CODE_PREFIX = "MGR";
+    const LOGIN_ACCOUNT_STORAGE_KEY = "bsc_saluq_login_account";
     const PREVIEW_CODE_SECRET = "DEMO";
 
     /**
@@ -1052,6 +1052,8 @@ img { max-width:100%; }
       firebaseSetupState: "loading",
       loginError: "",
       loginBusy: false,
+      loginAccountId: safeStorageGet(LOGIN_ACCOUNT_STORAGE_KEY) || "",
+      changingAccessCode: false,
       syncStatus: navigator.onLine ? "online" : "offline", // online | offline | synced
 
       // جلسة المستخدم الحالية
@@ -1987,17 +1989,8 @@ img { max-width:100%; }
         ${renderDesignGauge(score ?? 0)}${renderDesignTrend(quarters)}${renderDesignDonut(averages)}
       </div></section>`;
     }
-    function accessCodePrefix(accountId) {
-      return accountId === "manager" ? OFFICE_CODE_PREFIX : accountId.toUpperCase();
-    }
-
-    function parseAccessCode(raw) {
-      const match = /^([a-z0-9]+)-(.+)$/i.exec(String(raw || "").trim());
-      if (!match) return null;
-      const prefix = match[1].toUpperCase();
-      if (prefix === OFFICE_CODE_PREFIX) return { accountId:"manager", secret:match[2] };
-      const accountId = prefix.toLowerCase();
-      return SCHOOLS_LIST.some((school) => school.id === accountId) ? { accountId, secret:match[2] } : null;
+    function schoolOptions(selected = "") {
+      return SCHOOLS_LIST.map((school) => `<option value="${school.id}"${school.id === selected ? " selected" : ""}>${escapeHtml(school.name)}</option>`).join("");
     }
 
     function authAlias(accountId) {
@@ -2020,10 +2013,17 @@ img { max-width:100%; }
       return `<div class="login-layout">
         ${renderDesignHero("بطاقة الأداء المتوازن","","","login-hero")}
         <section class="bsc-card login-card">
-          <div class="login-heading"><h2>تسجيل الدخول</h2><p>أدخل رمز دخول المدرسة أو المكتب.</p></div>
+          <div class="login-heading"><h2>تسجيل الدخول</h2><p>اختر الحساب وأدخل رمز الدخول.</p></div>
           ${statusCopy ? `<div class="login-message" role="status">${statusCopy}</div>` : ""}
           ${!preview && appState.firebaseSetupState === "error" ? `<button type="button" class="btn btn-outline" onclick="location.reload()">${designIcon("wifi")} إعادة المحاولة</button>` : ""}
           <form class="login-form" onsubmit="handleLoginSubmit();return false;">
+            <label class="login-field" for="loginAccountSelect">الحساب
+              <select id="loginAccountSelect" class="input-std" required oninput="rememberLoginSelection(this.value)">
+                <option value="">اختر المكتب أو المدرسة</option>
+                <option value="manager"${appState.loginAccountId === "manager" ? " selected" : ""}>مكتب المتابعة</option>
+                <optgroup label="المدارس">${schoolOptions(appState.loginAccountId)}</optgroup>
+              </select>
+            </label>
             <div class="login-field"><label for="loginCodeInput">رمز الدخول</label>
               <div class="password-row"><input id="loginCodeInput" class="input-std" type="password" dir="ltr"
                 autocomplete="current-password" autocapitalize="none" spellcheck="false" required ${ready ? "" : "disabled"}>
@@ -2037,8 +2037,8 @@ img { max-width:100%; }
             ${preview
               ? `<p>رموز المعاينة على هذا الجهاز</p>
                 <div class="design-actions">
-                  <button type="button" class="btn btn-outline" onclick="fillPreviewCode('S01')">مدرسة <code dir="ltr">S01-${PREVIEW_CODE_SECRET}</code></button>
-                  <button type="button" class="btn btn-outline" onclick="fillPreviewCode(OFFICE_CODE_PREFIX)">المكتب <code dir="ltr">${OFFICE_CODE_PREFIX}-${PREVIEW_CODE_SECRET}</code></button>
+                  <button type="button" class="btn btn-outline" onclick="fillPreviewCode('s01')">تعبئة رمز معاينة المدرسة</button>
+                  <button type="button" class="btn btn-outline" onclick="fillPreviewCode('manager')">تعبئة رمز معاينة المكتب</button>
                 </div>
                 ${appState.firebaseSetupState !== "missing" ? `<button type="button" class="btn btn-outline" onclick="setPreviewLogin(false)">العودة للدخول الفعلي</button>` : ""}`
               : `<button type="button" class="btn btn-outline" onclick="setPreviewLogin(true)">فتح المعاينة المحلية</button>`}
@@ -2104,12 +2104,20 @@ img { max-width:100%; }
       renderApp();
     };
 
-    window.fillPreviewCode = function(prefix) {
-      const field = document.getElementById("loginCodeInput");
-      if (!field || !isPreviewLogin()) return;
-      field.value = prefix + "-" + PREVIEW_CODE_SECRET;
-      field.focus();
+    window.rememberLoginSelection = function(accountId) {
+      appState.loginAccountId = accountId;
+      appState.loginFailedAttempts = 0;
       renderLoginError("");
+    };
+
+    window.fillPreviewCode = function(accountId) {
+      const field = document.getElementById("loginCodeInput");
+      const account = document.getElementById("loginAccountSelect");
+      if (!field || !account || !isPreviewLogin()) return;
+      account.value = accountId;
+      rememberLoginSelection(accountId);
+      field.value = PREVIEW_CODE_SECRET;
+      field.focus();
     };
 
     window.togglePasswordVisibility = function(inputId, button) {
@@ -2134,13 +2142,21 @@ img { max-width:100%; }
 
     window.handleLoginSubmit = async function() {
       if (appState.loginBusy || appState.session) return;
-      const code = parseAccessCode(document.getElementById("loginCodeInput")?.value);
-      if (!code) {
-        renderLoginError("أدخل رمز الدخول كاملًا كما استلمته من المكتب.");
+      const account = document.getElementById("loginAccountSelect");
+      const field = document.getElementById("loginCodeInput");
+      const accountId = account?.value;
+      const code = field?.value;
+      if (accountId !== "manager" && !SCHOOLS_LIST.some((school) => school.id === accountId)) {
+        renderLoginError("اختر المكتب أو المدرسة من القائمة.");
         return;
       }
+      if (!code) {
+        renderLoginError("أدخل رمز الدخول.");
+        return;
+      }
+      appState.loginAccountId = accountId;
       if (isPreviewLogin()) {
-        if (code.secret === PREVIEW_CODE_SECRET) enterPreviewSession(code.accountId);
+        if (code === PREVIEW_CODE_SECRET) enterPreviewSession(accountId);
         else renderLoginError("رمز المعاينة غير صحيح.");
         return;
       }
@@ -2151,14 +2167,17 @@ img { max-width:100%; }
 
       renderLoginError("");
       appState.loginBusy = true;
+      account.disabled = true;
+      field.disabled = true;
       const submit = document.getElementById("loginSubmitBtn");
       if (submit) {
         submit.disabled = true;
         submit.textContent = "جارٍ تسجيل الدخول…";
       }
       try {
-        const { user } = await fbModules.authMod.signInWithEmailAndPassword(fbAuth, authAlias(code.accountId), code.secret);
+        const { user } = await fbModules.authMod.signInWithEmailAndPassword(fbAuth, authAlias(accountId), code);
         if (await resolveFirebaseUserSession(user)) {
+          safeStorageSet(LOGIN_ACCOUNT_STORAGE_KEY, accountId);
           appState.loginFailedAttempts = 0;
           showToast("تم تسجيل الدخول.", "success");
         } else {
@@ -2176,6 +2195,8 @@ img { max-width:100%; }
         renderLoginError(message);
       } finally {
         appState.loginBusy = false;
+        account.disabled = false;
+        field.disabled = false;
         if (submit && !appState.session) {
           submit.disabled = false;
           submit.innerHTML = designIcon("lock") + " دخول";
@@ -3615,25 +3636,36 @@ img { max-width:100%; }
         </div>
       </div>
 
-      ${appState.session.mode === "firebase" ? `
-        <div class="bsc-card">
-          <h3 style="margin:0 0 8px;font-size:1.08rem;font-weight:900;color:var(--navy-700);">تغيير رمز الدخول</h3>
-          <p class="field-hint">استخدم بداية الرمز <code dir="ltr">${accessCodePrefix(schoolObj?.id || "manager")}-</code> ثم 12 خانة على الأقل.</p>
-          <form class="login-form" onsubmit="changeOwnAccessCode(this);return false;">
-            <label class="login-field" for="currentAccessCode">الرمز الحالي
-              <input id="currentAccessCode" type="password" dir="ltr" class="input-std" autocomplete="current-password" required />
-            </label>
-            <label class="login-field" for="newAccessCode">الرمز الجديد كاملًا
-              <input id="newAccessCode" type="password" dir="ltr" class="input-std" autocomplete="new-password" required />
-            </label>
-            <label class="login-field" for="confirmAccessCode">تأكيد الرمز الجديد
-              <input id="confirmAccessCode" type="password" dir="ltr" class="input-std" autocomplete="new-password" required />
-            </label>
-            <button type="submit" class="btn btn-primary">حفظ رمز الدخول</button>
-          </form>
-        </div>` : ""}
+      ${appState.session.mode === "firebase" ? renderAccessCodeForm() : ""}
 
       ${isManager ? renderManagerAdminSettingsSection() : ""}`;
+    }
+
+    function renderAccessCodeForm(forSchool = false) {
+      return `<section class="bsc-card">
+        <h3 style="margin:0 0 8px;font-size:1.08rem;font-weight:900;color:var(--navy-700);">
+          ${forSchool ? "تغيير رمز مدرسة من المكتب" : "تغيير رمز الدخول"}
+        </h3>
+        <p class="field-hint">اختر رمزًا جديدًا من 12 خانة على الأقل.</p>
+        <form class="login-form" onsubmit="changeAccessCode(this);return false;">
+          ${forSchool ? `<label class="login-field">المدرسة
+            <select name="schoolId" class="input-std" required>
+              <option value="">اختر المدرسة</option>
+              ${schoolOptions()}
+            </select>
+          </label>` : ""}
+          <label class="login-field">الرمز الحالي
+            <input name="currentCode" type="password" dir="ltr" class="input-std" autocomplete="current-password" required />
+          </label>
+          <label class="login-field">الرمز الجديد
+            <input name="newCode" type="password" dir="ltr" class="input-std" autocomplete="new-password" minlength="12" required />
+          </label>
+          <label class="login-field">تأكيد الرمز الجديد
+            <input name="confirmCode" type="password" dir="ltr" class="input-std" autocomplete="new-password" required />
+          </label>
+          <button type="submit" class="btn btn-primary">حفظ رمز الدخول</button>
+        </form>
+      </section>`;
     }
 
     function renderManagerAdminSettingsSection() {
@@ -3737,6 +3769,8 @@ img { max-width:100%; }
         </div>` : ""}
       </div>
 
+      ${appState.session.mode === "firebase" ? renderAccessCodeForm(true) : ""}
+
       <!-- النسخ الاحتياطي والاستعادة (Backup & Restore JSON) -->
       <div class="bsc-card">
         <h3 style="margin:0 0 8px;font-size:1.08rem;font-weight:900;color:var(--navy-700);">
@@ -3754,40 +3788,101 @@ img { max-width:100%; }
       </div>`;
     }
 
-    window.changeOwnAccessCode = async function(form) {
+    function codeChangeError(error) {
+      switch (error.code) {
+        case "auth/invalid-credential":
+        case "auth/invalid-login-credentials":
+        case "auth/wrong-password":
+        case "auth/user-mismatch":
+          return "الرمز الحالي غير صحيح لهذا الحساب.";
+        case "auth/user-disabled":
+        case "auth/user-not-found":
+          return "تحقق من تفعيل الحساب في Firebase.";
+        case "auth/weak-password":
+        case "auth/password-does-not-meet-requirements":
+          return "اختر رمزًا جديدًا يطابق متطلبات الأمان.";
+        case "auth/network-request-failed":
+          return "تعذر الاتصال بخدمة الحسابات. تحقق من الإنترنت.";
+        case "auth/too-many-requests":
+          return "تكررت المحاولات. انتظر قليلًا ثم حاول مجددًا.";
+        default:
+          return "تعذر تحديث الرمز. حاول مجددًا.";
+      }
+    }
+
+    async function withSecondaryAuth(name, action) {
+      const { appMod, authMod } = fbModules;
+      const app = appMod.initializeApp(getActiveFirebaseConfig(), name);
+      try {
+        const auth = authMod.initializeAuth(app, { persistence:authMod.inMemoryPersistence });
+        return await action(auth);
+      } finally {
+        try { await appMod.deleteApp(app); } catch { /* انتهت مهمة نسخة المصادقة الثانوية */ }
+      }
+    }
+
+    window.changeAccessCode = async function(form) {
       const session = appState.session;
-      const user = fbAuth?.currentUser;
-      if (session?.mode !== "firebase" || user?.uid !== session.uid || !fbModules || form.dataset.saving) return;
-      const accountId = session.schoolId || "manager";
-      const current = parseAccessCode(document.getElementById("currentAccessCode")?.value);
-      const next = parseAccessCode(document.getElementById("newAccessCode")?.value);
-      const confirmation = parseAccessCode(document.getElementById("confirmAccessCode")?.value);
-      if (current?.accountId !== accountId || next?.accountId !== accountId || next.secret.length < 12) {
-        showToast("أدخل الرمز الحالي والجديد ببادئة الحساب واستخدم 12 خانة على الأقل بعد البادئة الجديدة.", "error");
+      const signedInUser = fbAuth?.currentUser;
+      if (session?.mode !== "firebase" || signedInUser?.uid !== session.uid ||
+          !fbModules || appState.changingAccessCode) return;
+
+      const schoolField = form.elements.namedItem("schoolId");
+      const school = schoolField && SCHOOLS_LIST.find((entry) => entry.id === schoolField.value);
+      if (schoolField && (session.role !== "manager" || !school)) {
+        showToast("اختر مدرسة من القائمة.", "error");
         return;
       }
-      if (confirmation?.accountId !== accountId || confirmation.secret !== next.secret) {
+      if (school && appState.issuingCodes) {
+        showToast("انتظر اكتمال إصدار الرموز، ثم غيّر رمز المدرسة.", "warning");
+        return;
+      }
+      const current = form.elements.namedItem("currentCode").value;
+      const next = form.elements.namedItem("newCode").value;
+      const confirmation = form.elements.namedItem("confirmCode").value;
+      if (!current || next.length < 12 || next !== next.trim()) {
+        showToast("أدخل الرمز الحالي ورمزًا جديدًا من 12 خانة على الأقل دون مسافات في البداية أو النهاية.", "error");
+        return;
+      }
+      if (next !== confirmation) {
         showToast("تأكيد الرمز الجديد غير مطابق.", "error");
         return;
       }
 
-      form.dataset.saving = "true";
       const button = form.querySelector("button[type=submit]");
+      const { authMod } = fbModules;
+      appState.changingAccessCode = true;
       button.disabled = true;
       try {
-        const { authMod } = fbModules;
-        const credential = authMod.EmailAuthProvider.credential(user.email, current.secret);
-        await authMod.reauthenticateWithCredential(user, credential);
-        await authMod.updatePassword(user, next.secret);
-        if (appState.session === session) {
-          form.reset();
-          showToast("تم تحديث رمز الدخول.", "success");
+        if (school) {
+          await withSecondaryAuth("school-code-change", async (auth) => {
+            const { user } = await authMod.signInWithEmailAndPassword(auth, authAlias(school.id), current);
+            if (appState.session === session && fbAuth.currentUser?.uid === session.uid) {
+              await authMod.updatePassword(user, next);
+            }
+          });
+        } else {
+          const credential = authMod.EmailAuthProvider.credential(signedInUser.email, current);
+          await authMod.reauthenticateWithCredential(signedInUser, credential);
+          if (appState.session === session && fbAuth.currentUser?.uid === session.uid) {
+            await authMod.updatePassword(signedInUser, next);
+          }
         }
-      } catch {
-        if (appState.session === session) showToast("تعذر تحديث الرمز. تحقق من الرمز الحالي والاتصال.", "error");
+        if (appState.session !== session || fbAuth.currentUser?.uid !== session.uid) return;
+
+        form.reset();
+        if (school) {
+          const cards = new Map(appState.generatedCredentials.map((card) => [card.id, card]));
+          cards.set(school.id, { id:school.id, num:school.num, name:school.name, code:next, statusNote:"تم تحديث الرمز" });
+          appState.generatedCredentials = Array.from(cards.values());
+          renderApp();
+        }
+        showToast(school ? "تم تحديث رمز مدرسة " + school.name + "." : "تم تحديث رمز الدخول.", "success");
+      } catch (error) {
+        if (appState.session === session) showToast(codeChangeError(error), "error");
       } finally {
+        appState.changingAccessCode = false;
         button.disabled = false;
-        delete form.dataset.saving;
       }
     };
 
@@ -3851,53 +3946,49 @@ img { max-width:100%; }
     window.generateSchoolCodes = async function() {
       const session = appState.session;
       if (session?.role !== "manager" || session.mode !== "firebase" || appState.issuingCodes ||
-          !fbModules || !fbDb || fbAuth?.currentUser?.uid !== session.uid) return;
-      const { appMod, authMod, fsMod } = fbModules;
+          appState.changingAccessCode || !fbModules || !fbDb || fbAuth?.currentUser?.uid !== session.uid) return;
+      const { authMod, fsMod } = fbModules;
       const results = new Map(appState.generatedCredentials.map((entry) => [entry.id, entry]));
-      let secondaryApp;
       appState.issuingCodes = true;
       renderApp();
       try {
-        secondaryApp = appMod.initializeApp(getActiveFirebaseConfig(), "school-code-setup");
-        const secondaryAuth = authMod.initializeAuth(secondaryApp, { persistence:authMod.inMemoryPersistence });
-        for (const school of SCHOOLS_LIST) {
-          if (appState.session !== session) break;
-          if (results.get(school.id)?.code) continue;
-          const secret = generateAccessSecret();
-          let user;
-          let code = "";
-          let statusNote;
-          try {
-            ({ user } = await authMod.createUserWithEmailAndPassword(secondaryAuth, authAlias(school.id), secret));
-            if (appState.session !== session) throw new Error("session ended");
-            const batch = fsMod.writeBatch(fbDb);
-            batch.set(fsMod.doc(fbDb, "users", user.uid), {
-              role:"school", schoolId:school.id, schoolName:school.name, createdAt:new Date().toISOString()
-            });
-            batch.set(fsMod.doc(fbDb, "schools", school.id), { name:school.name, active:true }, { merge:true });
-            await batch.commit();
-            code = accessCodePrefix(school.id) + "-" + secret;
-            statusNote = "تم إصدار الرمز";
-          } catch (error) {
-            statusNote = error.code === "auth/email-already-in-use" ? "الحساب موجود ويستخدم رمزه الحالي"
-              : error.code === "auth/too-many-requests" ? "تعذر الإصدار مؤقتًا. أعد المحاولة لاحقًا"
-              : "تعذر إصدار الرمز. أعد المحاولة";
-            if (user) {
-              try {
-                await authMod.deleteUser(user);
-              } catch {
-                statusNote = "تعذر ربط الحساب. تحقق من هذا الحساب في لوحة Firebase";
+        await withSecondaryAuth("school-code-setup", async (secondaryAuth) => {
+          for (const school of SCHOOLS_LIST) {
+            if (appState.session !== session) break;
+            if (results.get(school.id)?.code) continue;
+            const secret = generateAccessSecret();
+            let user;
+            let code = "";
+            let statusNote;
+            try {
+              ({ user } = await authMod.createUserWithEmailAndPassword(secondaryAuth, authAlias(school.id), secret));
+              if (appState.session !== session) throw new Error("session ended");
+              const batch = fsMod.writeBatch(fbDb);
+              batch.set(fsMod.doc(fbDb, "users", user.uid), {
+                role:"school", schoolId:school.id, schoolName:school.name, createdAt:new Date().toISOString()
+              });
+              batch.set(fsMod.doc(fbDb, "schools", school.id), { name:school.name, active:true }, { merge:true });
+              await batch.commit();
+              code = secret;
+              statusNote = "تم إصدار الرمز";
+            } catch (error) {
+              statusNote = error.code === "auth/email-already-in-use" ? "الحساب موجود ويستخدم رمزه الحالي"
+                : error.code === "auth/too-many-requests" ? "تعذر الإصدار مؤقتًا. أعد المحاولة لاحقًا"
+                : "تعذر إصدار الرمز. أعد المحاولة";
+              if (user) {
+                try {
+                  await authMod.deleteUser(user);
+                } catch {
+                  statusNote = "تعذر ربط الحساب. تحقق من هذا الحساب في لوحة Firebase";
+                }
               }
             }
+            results.set(school.id, { id:school.id, num:school.num, name:school.name, code, statusNote });
           }
-          results.set(school.id, { id:school.id, num:school.num, name:school.name, code, statusNote });
-        }
+        });
       } catch {
         if (appState.session === session) showToast("تعذر بدء إصدار الرموز. تحقق من الربط والاتصال.", "error");
       } finally {
-        if (secondaryApp) {
-          try { await appMod.deleteApp(secondaryApp); } catch { /* انتهت مهمة التطبيق الثانوي */ }
-        }
         if (appState.session === session) {
           appState.issuingCodes = false;
           appState.generatedCredentials = Array.from(results.values());
@@ -3922,7 +4013,7 @@ img { max-width:100%; }
           ${issued.map((entry) => `<div style="border:1.5px solid #000;border-radius:10px;padding:10px;break-inside:avoid;">
             <strong>${entry.num}. ${escapeHtml(entry.name)}</strong>
             <div>رمز الدخول <code dir="ltr">${escapeHtml(entry.code)}</code></div>
-            <p style="margin:4px 0 0;">أدخل الرمز كاملًا في شاشة تسجيل الدخول.</p>
+            <p style="margin:4px 0 0;">اختر اسم المدرسة في شاشة تسجيل الدخول وأدخل الرمز المطبوع.</p>
           </div>`).join("")}
         </div>`;
       window.print();
@@ -4872,7 +4963,7 @@ img { max-width:100%; }
             <div style="width:48px;height:48px;border-radius:14px;background:#3B82F6;color:#FFF;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.3rem;flex-shrink:0;">1</div>
             <div>
               <strong style="font-size:1.02rem;color:var(--navy-700);">سجّل الدخول برمزك</strong>
-              <p style="margin:2px 0 0;font-size:0.88rem;color:var(--text-muted);">أدخل رمز المدرسة أو المكتب كاملًا في حقل رمز الدخول.</p>
+              <p style="margin:2px 0 0;font-size:0.88rem;color:var(--text-muted);">اختر اسم المدرسة أو مكتب المتابعة ثم اكتب رمز الدخول.</p>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:12px;background:var(--surface-soft);padding:12px;border-radius:16px;border:1px solid var(--surface-border);">
