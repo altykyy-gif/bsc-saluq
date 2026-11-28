@@ -1,117 +1,112 @@
-/**
- * ============================================================================
- * Service Worker (sw.js)
- * منظومة بطاقة الأداء المتوازن – مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي
- * مراقبة التربية والتعليم سلوق
- * ============================================================================
- * الوظيفة:
- * 1. تخزين ملفات الواجهة الأساسية (index.html, manifest.json) للعمل بلا إنترنت بعد أول فتح.
- * 2. تخزين خط Cairo من Google Fonts ومكتبات Firebase GStatic CDN في الذاكرة المخبأة (Cache).
- * 3. تمرير طلبات الاتصال المباشر بقاعدة بيانات Firestore وخدمات المصادقة دون اعتراضها،
- *    ليتولى نظام persistentLocalCache في Firestore مزامنة البيانات تلقائياً عند عودة الشبكة.
- */
-
-const CACHE_NAME = 'bsc-saluq-cache-v1';
-
-// الملفات الأساسية وحزم CDN المطلوب تخزينها للعمل بدون إنترنت
-const PRECACHE_ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  'https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap',
-  'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js',
-  'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js',
-  'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js'
+/* أصول عامة فقط. بيانات الحساب والتقارير يديرها Firebase وIndexedDB في الصفحة. */
+const VERSION = 'saluq-bsc-design-v2';
+const PREFIX = 'saluq-bsc:' + self.registration.scope + ':';
+const CORE = PREFIX + VERSION;
+const ASSETS = CORE + ':assets';
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const CAIRO = 'https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap';
+const FILES = [
+  './index.html', './manifest.json', './assets/icon-192.png',
+  './assets/icon-512.png', './assets/maskable-512.png'
 ];
+const MODULES = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'];
+const absolute = path => new URL(path, self.registration.scope).href;
 
-// حدث التثبيت: تخزين الملفات الأساسية ومكتبات Firebase والخطوط
-self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      for (const asset of PRECACHE_ASSETS) {
-        try {
-          const response = await fetch(asset, { mode: 'cors', credentials: 'omit' });
-          if (response && (response.ok || response.type === 'opaque')) {
-            await cache.put(asset, response);
-          }
-        } catch (err) {
-          // في حال تعذر جلب أحد الموارد الخارجية أثناء التثبيت، يُخزن عند أول طلب لاحق
-          console.warn('[SW] تخطي التخزين المسبق للمورد:', asset, err);
-        }
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CORE);
+    await cache.addAll(FILES.map(file => new Request(absolute(file), {cache: 'reload'})));
+    // قد يتعذر CDN مؤقتاً. يبقى هيكل التطبيق متاحاً ويعيد المحاولة عند عودة الاتصال.
+    await warmAssets();
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith(PREFIX) && key !== CORE && key !== ASSETS) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+
+let warming;
+function warmAssets() {
+  if (warming) return warming;
+  warming = (async () => {
+    const cache = await caches.open(ASSETS);
+    const get = async url => {
+      const saved = await cache.match(url);
+      if (saved) return saved;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 6500);
+      try {
+        const response = await fetch(url, {mode: 'cors', signal: controller.signal});
+        if (!response.ok) throw new Error('asset');
+        await cache.put(url, response.clone());
+        return response;
+      } finally {
+        clearTimeout(timeout);
       }
-    })
-  );
+    };
+    const fonts = async () => {
+      const response = await get(CAIRO);
+      const css = await response.text();
+      const urls = Array.from(new Set(css.match(/https:\/\/fonts\.gstatic\.com\/[^\s)'"]+/g) || []));
+      if (!urls.length) return false;
+      const files = await Promise.allSettled(urls.map(get));
+      return files.every(file => file.status === 'fulfilled');
+    };
+    const loaded = await Promise.allSettled([
+      ...MODULES.map(file => get(SDK + file)), fonts()
+    ]);
+    return {
+      sdk: loaded.slice(0, 3).every(result => result.status === 'fulfilled'),
+      font: loaded[3].status === 'fulfilled' && loaded[3].value === true
+    };
+  })().finally(() => { warming = undefined; });
+  return warming;
+}
+
+self.addEventListener('message', event => {
+  if (event.data === 'WARM_ASSETS') {
+    event.waitUntil(warmAssets().then(result => event.source?.postMessage({type: 'ASSETS', ...result})));
+  }
+  if (event.data === 'APPLY_UPDATE') self.skipWaiting();
 });
 
-// حدث التفعيل: تنظيف أي نسخ كاش قديمة والسيطرة الفورية على الصفحات المفتوحة
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-          return null;
-        })
-      )
-    ).then(() => self.clients.claim())
-  );
-});
-
-// حدث جلب الموارد (Fetch): استراتيجية ذكية للعمل بلا إنترنت
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-
-  // نتعامل فقط مع طلبات GET
+self.addEventListener('fetch', event => {
+  const request = event.request;
   if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
-
-  // عدم اعتراض اتصالات Firestore الحية أو Firebase Auth API (تدار عبر persistentLocalCache في Firestore)
-  if (
-    url.hostname.includes('firestore.googleapis.com') ||
-    url.hostname.includes('identitytoolkit.googleapis.com') ||
-    url.hostname.includes('securetoken.googleapis.com')
-  ) {
+  if (request.mode === 'navigate' && (url.href.split(/[?#]/)[0] === absolute('./') ||
+      url.href.split(/[?#]/)[0] === absolute('./index.html'))) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CORE);
+      // شبكة أولاً، لحفظ آخر إعدادات الموقع التي نُشرت على GitHub.
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          await cache.put(absolute('./index.html'), response.clone());
+          return response;
+        }
+      } catch { /* داخل النطاق، نستخدم الصفحة المحفوظة */ }
+      return (await cache.match(absolute('./index.html'))) || Response.error();
+    })());
     return;
   }
-
-  // استراتيجية Stale-While-Revalidate للملفات الثابتة، الخطوط، ومكتبات Firebase JS SDK
-  const isStaticAsset =
-    url.origin === self.location.origin ||
-    url.hostname.includes('fonts.googleapis.com') ||
-    url.hostname.includes('fonts.gstatic.com') ||
-    url.hostname.includes('www.gstatic.com');
-
-  if (isStaticAsset) {
-    event.respondWith(
-      caches.match(request).then((cachedResponse) => {
-        const networkFetch = fetch(request)
-          .then((networkResponse) => {
-            if (
-              networkResponse &&
-              (networkResponse.status === 200 || networkResponse.type === 'opaque')
-            ) {
-              const responseClone = networkResponse.clone();
-              caches.open(CACHE_NAME).then((cache) => {
-                cache.put(request, responseClone);
-              });
-            }
-            return networkResponse;
-          })
-          .catch(() => {
-            // إذا انقطع الإنترنت وكنا نطلب صفحة HTML، نعيد index.html من الكاش
-            if (request.mode === 'navigate') {
-              return caches.match('./index.html') || caches.match('./');
-            }
-            return cachedResponse;
-          });
-
-        // إرجاع النسخة المخبأة فوراً إن وجدت، مع تحديثها في الخلفية
-        return cachedResponse || networkFetch;
-      })
-    );
-  }
+  const local = FILES.some(file => absolute(file) === url.href);
+  const publicAsset = url.href === CAIRO ||
+    (url.origin === 'https://www.gstatic.com' && MODULES.some(file => SDK + file === url.href)) ||
+    (url.origin === 'https://fonts.gstatic.com' && url.pathname.startsWith('/s/cairo'));
+  if (!local && !publicAsset) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(local ? CORE : ASSETS);
+    const saved = await cache.match(url.href);
+    if (saved) return saved;
+    const response = await fetch(request);
+    if (response.ok && response.type !== 'opaque') await cache.put(url.href, response.clone());
+    return response;
+  })());
 });

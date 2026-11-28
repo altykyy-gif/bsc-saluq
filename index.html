@@ -5,579 +5,243 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <meta name="theme-color" content="#1F4E8C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="بطاقة الأداء سلوق" />
   <meta name="description" content="منظومة بطاقة الأداء المتوازن – مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي – مراقبة التربية والتعليم سلوق" />
   <title translate="no">بطاقة الأداء المتوازن – مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي سلوق</title>
 
   <!-- ربط ملف تطبيق الهاتف PWA وخط Cairo العربي -->
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" crossorigin="anonymous" />
 
   <style>
-    /* ==========================================================================
-       1. المتغيرات اللونية والخطوط (هوية كحلية رسمية #1F4E8C مطابقة للصورة المرفقة)
-       ========================================================================== */
-    :root {
-      --navy-900: #13325C;
-      --navy-800: #194075;
-      --navy-700: #1F4E8C;
-      --navy-600: #2862AD;
-      --navy-500: #3576C8;
-      --sky-bg-top: #DCEBFA;
-      --sky-bg-mid: #EAF3FC;
-      --sky-bg-bot: #F5F9FE;
-      --surface-card: #FFFFFF;
-      --surface-soft: #F3F7FC;
-      --surface-border: #D5E3F4;
-      --text-main: #122846;
-      --text-muted: #4D6584;
-      --text-light: #7289A8;
+/* الهوية البصرية لبطاقة سلوق. ترتّب المساحات للشاشة الصغيرة قبل الحاسوب. */
+:root {
+  --navy-900:#183f75; --navy-800:#1b4278; --navy-700:#1f4e8c; --navy-600:#235895; --navy-500:#347ac5;
+  --sky-bg-top:#e8f3ff; --sky-bg-mid:#f0f7ff; --sky-bg-bot:#f7faff;
+  --surface-card:#fff; --surface-soft:#f4f8ff; --surface-border:#dce7f4;
+  --text-main:#162d4c; --text-muted:#506780; --text-light:#617994;
+  --blue:#2363ac; --green:#187e50; --orange:#a7520a; --violet:#6346a6;
+  --blue-bg:#e3f0ff; --green-bg:#e3f7e9; --orange-bg:#fff0db; --violet-bg:#f0e9ff;
+  --score-green:#18743c; --score-yellow:#795307; --score-orange:#a7520a; --score-red:#982f3a;
+  --score-green-bg:#e4f7e9; --score-yellow-bg:#fff4c9; --score-orange-bg:#ffeed9; --score-red-bg:#ffeaed;
+  --radius-card:20px; --radius-btn:14px; --shadow-soft:0 9px 29px #204b8012,0 1px 3px #204b800a;
+  --shadow-hover:0 12px 26px #204b8023; --base-font-size:16px; --content:1120px;
+  --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+html[data-font-scale="2"] { --base-font-size:18px; }
+html[data-font-scale="3"] { --base-font-size:20px; }
+html[data-theme="dark"] {
+  color-scheme:dark;
+  --navy-900:#163657; --navy-800:#81bdff; --navy-700:#92c6ff; --navy-600:#9cccff; --navy-500:#64aefa;
+  --sky-bg-top:#12253d; --sky-bg-mid:#13263e; --sky-bg-bot:#111f32;
+  --surface-card:#182b43; --surface-soft:#203752; --surface-border:#38516c;
+  --text-main:#f1f7ff; --text-muted:#b1c4df; --text-light:#abc5e3;
+  --blue:#9acbff; --green:#a3efba; --orange:#ffd096; --violet:#d2c0ff;
+  --blue-bg:#23496e; --green-bg:#204b3a; --orange-bg:#593b23; --violet-bg:#46355f;
+  --score-green:#a3efba; --score-yellow:#ffe693; --score-orange:#ffd096; --score-red:#ffc6cd;
+  --score-green-bg:#204b3a; --score-yellow-bg:#574721; --score-orange-bg:#593b23; --score-red-bg:#542732;
+  --shadow-soft:0 10px 26px #03091238; --shadow-hover:0 12px 28px #03091258;
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+[hidden] { display:none !important; }
+html { min-width:320px; min-height:100%; scroll-padding-top:84px; }
+body {
+  margin:0; min-height:100vh; min-height:100dvh;
+  background:linear-gradient(155deg,var(--sky-bg-top),var(--sky-bg-bot) 740px) fixed;
+  color:var(--text-main); font-family:Cairo,"Noto Sans Arabic",Tahoma,Arial,sans-serif;
+  font-size:var(--base-font-size); direction:rtl; line-height:1.65;
+}
+html { font-size:var(--base-font-size); }
+button,input,textarea,select { font:inherit; }
+a { color:var(--navy-700); }
+:focus-visible { outline:3px solid #2588e8; outline-offset:3px; }
+h1,h2,h3,h4,p { overflow-wrap:anywhere; }
+img { max-width:100%; }
+.icon-sprite { position:absolute;width:0;height:0;overflow:hidden; }
+.design-icon { width:1.35em;height:1.35em;display:block;flex:0 0 auto; }
+.splash-screen {
+  position:fixed;z-index:9999;inset:0;display:grid;place-items:center;text-align:center;
+  background:linear-gradient(160deg,#eaf5ff,#c2ddfa);color:#174174;padding:1.25rem;transition:.3s opacity,.3s visibility;
+}
+.splash-screen.hidden { opacity:0;visibility:hidden;pointer-events:none; }
+.splash-logo-box { display:block;width:86px;height:86px;margin:0 auto .85rem;border-radius:24px;box-shadow:0 10px 28px #23568f39; }
+.splash-screen h1 { margin:0;line-height:1.35;font-size:1.75rem;font-weight:800; }
+.splash-screen p { margin:.4rem 0 0; }
+.splash-meter { width:154px;height:5px;background:#9fbfe7;border-radius:99px;overflow:hidden;margin:.9rem auto 0; }
+#splashProgress { width:60%;height:100%;background:#1f4e8c;border-radius:inherit;transition:width .4s; }
 
-      /* ألوان المحاور الأربعة (مطابقة للصورة المرفقة) */
-      --axis-beneficiaries: #3B82F6; /* أزرق - المستفيدون */
-      --axis-operations: #22C55E;    /* أخضر - العمليات */
-      --axis-resources: #F59E0B;     /* برتقالي - الموارد */
-      --axis-learning: #8B5CF6;      /* بنفسجي - التعلم والنمو */
+.app-shell,.main-area { min-width:0;width:100%; }
+.top-header {
+  background:linear-gradient(110deg,#1b4278,#235895);color:white;position:sticky;top:0;z-index:90;
+  padding-top:var(--safe-top);box-shadow:0 3px 16px #11356624;
+}
+.header-inner,.status-wrap,.page-container { width:min(calc(100% - 28px),var(--content));margin-inline:auto; }
+.header-inner { min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding-block:.45rem; }
+.header-brand,.header-actions { display:flex;align-items:center;gap:.6rem;min-width:0; }
+.header-actions { flex:none; }
+.header-mark { width:44px;height:44px;border-radius:14px;flex:none; }
+.header-title { display:block;margin:0;line-height:1.27;font-weight:800;font-size:1.02rem; }
+.header-subtitle { display:block;margin:.14rem 0 0;color:#d6e7fa;font-size:1rem;line-height:1.35; }
+.icon-action-btn {
+  min-width:48px;min-height:48px;border-radius:13px;border:1px solid #ffffff48;background:#ffffff16;color:white;
+  display:inline-flex;align-items:center;justify-content:center;gap:.4em;cursor:pointer;padding:.45rem;
+}
+.icon-action-btn:hover { background:#ffffff26; }
+.icon-action-btn span { display:none; }
+.status-wrap { padding-block:1rem 0; }
+.sync-pill {
+  display:flex;align-items:center;gap:.52em;min-height:42px;padding:.46rem .75rem;border-radius:12px;
+  background:var(--blue-bg);color:var(--blue);font-weight:750;line-height:1.4;
+}
+.sync-pill.online,.sync-pill.synced { background:var(--green-bg);color:var(--green); }
+.sync-pill.offline,.sync-pill.warning { background:var(--orange-bg);color:var(--orange); }
+.sync-pill.preview { background:var(--violet-bg);color:var(--violet); }
+.page-container { padding-block:1rem calc(104px + var(--safe-bottom)); }
+.page-container.login-page { padding-block:max(1rem,var(--safe-top)) max(1rem,var(--safe-bottom)); }
+.bsc-card,.charts-panel {
+  background:var(--surface-card);border:1px solid var(--surface-border);border-radius:var(--radius-card);
+  box-shadow:var(--shadow-soft);padding:1rem;margin-bottom:1rem;min-width:0;
+}
+.btn {
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.48em;text-align:center;
+  min-height:48px;padding:.57em .94em;border:1px solid transparent;border-radius:var(--radius-btn);
+  font-weight:750;font-size:1rem;line-height:1.4;text-decoration:none;cursor:pointer;transition:background .16s,transform .16s;
+  overflow-wrap:anywhere;
+}
+.btn:active:not(:disabled) { transform:translateY(1px); }
+.btn:disabled { opacity:.6;cursor:not-allowed; }
+.btn-primary { background:#1f4e8c;color:#fff; }
+.btn-primary:hover:not(:disabled) { background:#183d71; }
+.btn-success { background:#176b48;color:#fff; }
+.btn-success:hover:not(:disabled) { background:#105338; }
+.btn-warning { background:#9b520e;color:#fff; }
+.btn-danger { background:#a23039;color:#fff; }
+.btn-danger:hover:not(:disabled) { background:#86232a; }
+.btn-outline { background:var(--surface-soft);color:var(--navy-700);border-color:var(--surface-border); }
+.btn-outline:hover:not(:disabled) { background:var(--blue-bg); }
+.btn-block { width:100%; }
+.design-actions { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,184px),1fr));gap:.6rem;min-width:0; }
 
-      /* ألوان التقييم المعتمدة */
-      --score-green: #16A34A;
-      --score-green-bg: #DCFCE7;
-      --score-yellow: #CA8A04;
-      --score-yellow-bg: #FEF9C3;
-      --score-orange: #EA580C;
-      --score-orange-bg: #FFEDD5;
-      --score-red: #DC2626;
-      --score-red-bg: #FEE2E2;
+.hero-illustration-card {
+  display:grid;align-items:center;overflow:hidden;min-width:0;margin-bottom:1rem;
+  background:linear-gradient(135deg,#e9f5ff,#cbe5ff 75%);color:#12315c;
+  border:1px solid #cce1f7;border-radius:20px;box-shadow:var(--shadow-soft);
+}
+.hero-copy { padding:1rem;display:grid;align-content:center;gap:.46rem;min-width:0; }
+.hero-copy h1,.hero-copy h2 { margin:0;font-size:clamp(1.45rem,1.18rem + 1.35vw,2.35rem);line-height:1.285;font-weight:800; }
+.hero-copy p { margin:0;color:#355777; }
+.hero-copy .design-actions { margin-top:.35rem; }
+.hero-copy .btn-outline { color:#1f4e8c;background:#f5faff;border-color:#bcd7f6; }
+.hero-svg-wrap,.hero-svg-wrap svg { display:block;width:100%;min-width:0; }
+.hero-svg-wrap svg { height:auto;max-height:240px; }
+.login-layout { display:grid;gap:1rem;min-width:0;max-width:1040px;margin-inline:auto; }
+.login-layout .hero-illustration-card,.login-layout .login-card { margin-bottom:0; }
+.login-layout .hero-svg-wrap svg { max-height:222px; }
+.login-card { display:grid;gap:.74rem;align-self:center; }
+.login-heading h2 { margin:0;font-size:1.38rem;font-weight:800; }
+.login-heading p { margin:.12rem 0 0;color:var(--text-muted); }
+.login-segment {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.24rem;padding:.22rem;border:1px solid var(--surface-border);
+  border-radius:15px;background:var(--surface-soft);
+}
+.login-segment .btn { background:transparent;color:var(--text-main);padding:.48rem .28rem;min-width:0; }
+.login-segment .btn[aria-pressed="true"] { background:var(--surface-card);color:var(--navy-700);box-shadow:0 2px 8px #1f4e8c16; }
+.login-form { display:grid;gap:.65rem;min-width:0; }
+.login-field { display:grid;gap:.26rem;font-weight:750;min-width:0; }
+.password-row { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.42rem; }
+.password-row .btn { padding-inline:.62rem; }
+.login-preview { display:grid;gap:.46rem;border-top:1px solid var(--surface-border);padding-top:.7rem; }
+.login-preview p,.login-support { margin:0;color:var(--text-muted); }
+.login-message { padding:.59rem .66rem;background:var(--orange-bg);color:var(--orange);border-radius:12px;font-weight:750; }
+.section-heading,.progress-label { display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.46rem;margin-bottom:.65rem; }
+.section-heading h2,.progress-label h3 { margin:0;font-size:1.16rem; }
+.progress-card-actions { margin-top:.75rem; }
+.progress-extra { color:var(--text-muted); }
+.progress-track { height:12px;width:100%;overflow:hidden;border-radius:999px;background:var(--surface-border); }
+.progress-fill { height:100%;border-radius:inherit;background:linear-gradient(90deg,#2878ce,#58a7f4);transition:width .25s; }
+.score-badge { display:inline-flex;align-items:center;gap:.3em;min-height:30px;border-radius:999px;padding:.16em .58em;font-weight:750;line-height:1.45; }
+.score-green { background:var(--score-green-bg);color:var(--score-green); }
+.score-yellow { background:var(--score-yellow-bg);color:var(--score-yellow); }
+.score-orange { background:var(--score-orange-bg);color:var(--score-orange); }
+.score-red { background:var(--score-red-bg);color:var(--score-red); }
+.score-neutral { background:var(--surface-soft);color:var(--text-muted);border:1px solid var(--surface-border); }
+.axes-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.72rem;margin-bottom:1rem; }
+.axis-card {
+  appearance:none;position:relative;overflow:hidden;display:grid;align-content:space-between;justify-items:start;gap:.22rem;
+  min-height:135px;padding:.74rem;border-radius:20px;border:1px solid color-mix(in srgb,var(--axis) 22%,transparent);
+  background:var(--axis-bg);color:var(--axis);box-shadow:var(--shadow-soft);min-width:0;text-align:start;cursor:pointer;
+}
+.axis-card::after { content:"";position:absolute;inset:auto -24px -48px auto;width:116px;height:104px;border-radius:50%;background:color-mix(in srgb,var(--axis) 9%,transparent);pointer-events:none; }
+.axis-card:hover { box-shadow:var(--shadow-hover); }
+.axis-blue { --axis:var(--blue);--axis-bg:var(--blue-bg); }
+.axis-green { --axis:var(--green);--axis-bg:var(--green-bg); }
+.axis-orange { --axis:var(--orange);--axis-bg:var(--orange-bg); }
+.axis-purple { --axis:var(--violet);--axis-bg:var(--violet-bg); }
+.axis-picture { display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:color-mix(in srgb,var(--axis) 11%,transparent); }
+.axis-picture svg { width:29px;height:29px; }
+.axis-title { font-weight:800;line-height:1.34; }
+.axis-pct { font-size:1.55rem;font-weight:800;line-height:1.22; }
+.charts-grid { display:grid;gap:.7rem;min-width:0; }
+.chart-box {
+  min-width:0;background:var(--surface-soft);border:1px solid var(--surface-border);border-radius:17px;
+  padding:.79rem;text-align:center;display:grid;justify-items:center;align-content:start;
+}
+.chart-box h3 { margin:0 0 .42rem;font-size:1.06rem; }
+.chart-box p { margin:.19rem 0 0;color:var(--text-muted); }
+.chart-box strong { font-size:1.5rem;line-height:1.3; }
+.chart-box svg { display:block;width:100%;height:auto;max-height:155px; }
+.chart-box .chart-legend { display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem .68rem;color:var(--text-muted); }
+.chart-legend i { display:inline-block;width:.58em;height:.58em;vertical-align:middle;border-radius:50%;margin-inline-end:.24em;background:var(--chart-ink); }
+.chart-quarter-values { align-self:end;display:grid;width:100%;grid-template-columns:repeat(4,minmax(0,1fr));gap:.2rem;color:var(--text-muted); }
+.chart-quarter-values b { display:block;color:var(--text-main);font-size:1rem; }
+.office-status-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:.6rem;margin-bottom:1rem; }
+.office-status-btn {
+  appearance:none;background:var(--surface-card);color:var(--text-main);border:1px solid var(--surface-border);border-radius:17px;
+  display:grid;align-content:space-between;justify-items:start;gap:.23rem;min-height:84px;padding:.54rem .7rem;text-align:start;cursor:pointer;
+}
+.office-status-btn[aria-pressed="true"] { background:var(--blue-bg);border-color:var(--blue); }
+.office-status-btn strong { color:var(--stat-color,var(--navy-700));font-size:1.5rem;line-height:1.25; }
 
-      --radius-card: 20px;
-      --radius-btn: 14px;
-      --shadow-soft: 0 8px 24px rgba(21, 58, 107, 0.08), 0 2px 6px rgba(21, 58, 107, 0.04);
-      --shadow-hover: 0 12px 30px rgba(21, 58, 107, 0.14);
-      --base-font-size: 16px;
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
-      --safe-top: env(safe-area-inset-top, 0px);
-    }
-
-    /* مستويات تكبير الخط الثلاثة لكبار السن وضعاف البصر */
-    html[data-font-scale="1"] { --base-font-size: 16px; }
-    html[data-font-scale="2"] { --base-font-size: 18px; }
-    html[data-font-scale="3"] { --base-font-size: 20px; }
-
-    /* الوضع الليلي الكامل */
-    html[data-theme="dark"] {
-      --navy-900: #091526;
-      --navy-800: #0F213A;
-      --navy-700: #163054;
-      --sky-bg-top: #0B172A;
-      --sky-bg-mid: #101F36;
-      --sky-bg-bot: #132540;
-      --surface-card: #182C49;
-      --surface-soft: #13233B;
-      --surface-border: #28446C;
-      --text-main: #F1F6FD;
-      --text-muted: #B6CBE4;
-      --text-light: #89A6C9;
-      --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.35);
-      --score-green-bg: rgba(22, 163, 74, 0.22);
-      --score-yellow-bg: rgba(202, 138, 4, 0.22);
-      --score-orange-bg: rgba(234, 88, 12, 0.22);
-      --score-red-bg: rgba(220, 38, 38, 0.22);
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
-      font-size: var(--base-font-size);
-      background: linear-gradient(180deg, var(--sky-bg-top) 0%, var(--sky-bg-mid) 45%, var(--sky-bg-bot) 100%);
-      color: var(--text-main);
-      min-height: 100vh;
-      direction: rtl;
-      text-align: right;
-      line-height: 1.6;
-      overflow-x: hidden;
-    }
-
-    button, input, select, textarea {
-      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
-      font-size: 1rem;
-    }
-
-    /* ==========================================================================
-       2. شاشة البداية (Splash Screen)
-       ========================================================================== */
-    .splash-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      background: linear-gradient(145deg, #13325C 0%, #1F4E8C 60%, #2C6BC0 100%);
-      color: #FFFFFF;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      text-align: center;
-      transition: opacity 0.45s ease, visibility 0.45s ease;
-    }
-    .splash-screen.hidden {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-    .splash-logo-box {
-      width: 112px;
-      height: 112px;
-      border-radius: 28px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 2px solid rgba(255, 255, 255, 0.3);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 18px;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.25);
-      animation: floatPulse 2.4s infinite ease-in-out;
-    }
-    @keyframes floatPulse {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-6px); }
-    }
-
-    /* ==========================================================================
-       3. الهيكل العام (شريط علوي + شريط جانبي كحلي للحاسوب + شريط سفلي للهاتف)
-       ========================================================================== */
-    .app-shell {
-      display: flex;
-      min-height: 100vh;
-      width: 100%;
-    }
-
-    /* الشريط الجانبي الكحلي (مطابق للصورة المرفقة في الشاشات المتوسطة والكبيرة) */
-    .desktop-sidebar {
-      width: 78px;
-      background: linear-gradient(180deg, var(--navy-900) 0%, var(--navy-700) 100%);
-      color: #FFFFFF;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      padding: 16px 0;
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      z-index: 100;
-      box-shadow: -4px 0 18px rgba(15, 38, 71, 0.18);
-      flex-shrink: 0;
-    }
-    @media (min-width: 860px) {
-      .desktop-sidebar {
-        display: flex;
-      }
-    }
-    .side-nav-btn {
-      width: 54px;
-      height: 54px;
-      border-radius: 16px;
-      border: none;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.78);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      margin: 6px 0;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      position: relative;
-    }
-    .side-nav-btn:hover,
-    .side-nav-btn.active {
-      background: rgba(255, 255, 255, 0.2);
-      color: #FFFFFF;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-    }
-    .side-nav-btn svg {
-      width: 26px;
-      height: 26px;
-    }
-    .side-nav-label {
-      font-size: 0.65rem;
-      font-weight: 700;
-      margin-top: 2px;
-    }
-
-    /* المحتوى الرئيسي */
-    .main-area {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      padding-bottom: calc(86px + var(--safe-bottom));
-    }
-
-    /* الشريط العلوي الكحلي */
-    .top-header {
-      background: linear-gradient(90deg, var(--navy-800) 0%, var(--navy-700) 100%);
-      color: #FFFFFF;
-      padding: calc(10px + var(--safe-top)) 16px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      position: sticky;
-      top: 0;
-      z-index: 90;
-      box-shadow: 0 4px 16px rgba(19, 50, 92, 0.22);
-    }
-    .header-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .header-title-wrap {
-      min-width: 0;
-    }
-    .header-title {
-      font-size: 1.02rem;
-      font-weight: 800;
-      margin: 0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .header-subtitle {
-      font-size: 0.78rem;
-      color: rgba(255, 255, 255, 0.85);
-      margin: 0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* مؤشر حالة الاتصال والمزامنة */
-    .sync-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      background: rgba(255, 255, 255, 0.16);
-      color: #FFFFFF;
-      white-space: nowrap;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-    }
-    .sync-pill.online { background: rgba(22, 163, 74, 0.88); }
-    .sync-pill.offline { background: rgba(234, 88, 12, 0.92); }
-    .sync-pill.synced { background: rgba(37, 99, 235, 0.9); }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .icon-action-btn {
-      min-width: 44px;
-      min-height: 44px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      background: rgba(255, 255, 255, 0.12);
-      color: #FFFFFF;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-weight: 800;
-      padding: 0 10px;
-      gap: 5px;
-      transition: background 0.2s;
-    }
-    .icon-action-btn:hover {
-      background: rgba(255, 255, 255, 0.24);
-    }
-
-    /* حاوية الصفحات */
-    .page-container {
-      width: 100%;
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 16px;
-    }
-
-    /* ==========================================================================
-       4. البطاقات والأزرار القياسية (48px+ لكبار السن وسهولة اللمس)
-       ========================================================================== */
-    .bsc-card {
-      background: var(--surface-card);
-      border-radius: var(--radius-card);
-      box-shadow: var(--shadow-soft);
-      border: 1px solid var(--surface-border);
-      padding: 18px;
-      margin-bottom: 16px;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .btn {
-      min-height: 50px;
-      padding: 10px 18px;
-      border-radius: var(--radius-btn);
-      border: none;
-      font-weight: 800;
-      font-size: 1rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      transition: all 0.2s ease;
-      text-decoration: none;
-      user-select: none;
-    }
-    .btn:active {
-      transform: scale(0.98);
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--navy-700) 0%, var(--navy-500) 100%);
-      color: #FFFFFF;
-      box-shadow: 0 6px 16px rgba(31, 78, 140, 0.28);
-    }
-    .btn-primary:hover {
-      background: linear-gradient(135deg, var(--navy-800) 0%, var(--navy-600) 100%);
-    }
-    .btn-success {
-      background: linear-gradient(135deg, #15803D 0%, #16A34A 100%);
-      color: #FFFFFF;
-      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.26);
-    }
-    .btn-warning {
-      background: linear-gradient(135deg, #D97706 0%, #F59E0B 100%);
-      color: #FFFFFF;
-    }
-    .btn-danger {
-      background: linear-gradient(135deg, #B91C1C 0%, #DC2626 100%);
-      color: #FFFFFF;
-    }
-    .btn-outline {
-      background: var(--surface-soft);
-      color: var(--text-main);
-      border: 2px solid var(--surface-border);
-    }
-    .btn-outline:hover {
-      border-color: var(--navy-500);
-    }
-    .btn-block {
-      width: 100%;
-    }
-
-    /* ==========================================================================
-       5. التصميم البصري للشاشة الرئيسية (مطابق للصورة المرفقة 1000490501.png)
-       ========================================================================== */
-    .hero-illustration-card {
-      background: linear-gradient(180deg, #B9DCFF 0%, #E7F3FF 75%, #FFFFFF 100%);
-      border-radius: 22px;
-      overflow: hidden;
-      box-shadow: var(--shadow-soft);
-      border: 1px solid #C5DDF8;
-      margin-bottom: 18px;
-      position: relative;
-    }
-    .hero-svg-wrap {
-      width: 100%;
-      display: block;
-      line-height: 0;
-    }
-    .hero-svg-wrap svg {
-      width: 100%;
-      height: auto;
-      max-height: 250px;
-      object-fit: cover;
-    }
-    .hero-overlay-bar {
-      padding: 14px 18px;
-      background: var(--surface-card);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      border-top: 1px solid var(--surface-border);
-    }
-
-    /* بطاقات المحاور الأربعة الملونة (المستفيدون أزرق، العمليات أخضر، الموارد برتقالي، التعلم بنفسجي) */
-    .axes-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-    @media (min-width: 720px) {
-      .axes-grid {
-        grid-template-columns: repeat(4, 1fr);
-      }
-    }
-    .axis-card {
-      border-radius: 20px;
-      overflow: hidden;
-      box-shadow: var(--shadow-soft);
-      cursor: pointer;
-      transition: transform 0.22s ease, box-shadow 0.22s ease;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      position: relative;
-      border: 2px solid rgba(255, 255, 255, 0.65);
-      min-height: 190px;
-    }
-    .axis-card:hover {
-      transform: translateY(-4px);
-      box-shadow: var(--shadow-hover);
-    }
-    .axis-card.blue {
-      background: linear-gradient(180deg, #64B0FA 0%, #8CC5FC 60%, #EBF5FF 60%, #F5FAFF 100%);
-    }
-    .axis-card.green {
-      background: linear-gradient(180deg, #8CD79A 0%, #A9E5B4 60%, #EDFAF0 60%, #F4FCF6 100%);
-    }
-    .axis-card.orange {
-      background: linear-gradient(180deg, #F8BF6C 0%, #FAD08E 60%, #FFF6E9 60%, #FFFDF9 100%);
-    }
-    .axis-card.purple {
-      background: linear-gradient(180deg, #B592F6 0%, #CBB0FA 60%, #F4EEFF 60%, #FAF7FF 100%);
-    }
-    .axis-art {
-      height: 112px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 10px 10px 0;
-      position: relative;
-    }
-    .axis-wave {
-      position: absolute;
-      bottom: -1px;
-      left: 0;
-      right: 0;
-      height: 22px;
-      width: 100%;
-    }
-    .axis-body {
-      padding: 10px 12px 14px;
-      text-align: center;
-      background: rgba(255, 255, 255, 0.88);
-      color: #122846;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-    .axis-title {
-      font-weight: 800;
-      font-size: 0.95rem;
-      margin: 0 0 4px;
-      color: #13325C;
-    }
-    .axis-pct {
-      font-size: 1.35rem;
-      font-weight: 900;
-      line-height: 1.2;
-    }
-    .axis-sub {
-      font-size: 0.76rem;
-      color: #4D6584;
-      font-weight: 600;
-    }
-
-    /* لوحة المؤشرات الثلاثية (العداد النصف دائري + مخطط الأعمدة والخط + حلقة الدونات) */
-    .charts-panel {
-      background: var(--surface-card);
-      border-radius: 22px;
-      padding: 16px;
-      box-shadow: var(--shadow-soft);
-      border: 1px solid var(--surface-border);
-      margin-bottom: 18px;
-    }
-    .charts-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-    }
-    @media (min-width: 768px) {
-      .charts-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
-    }
-    .chart-box {
-      background: var(--surface-soft);
-      border: 1px solid var(--surface-border);
-      border-radius: 16px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      min-height: 195px;
-    }
-    .chart-box-title {
-      font-size: 0.88rem;
-      font-weight: 800;
-      color: var(--text-main);
-      margin: 0 0 6px;
-      text-align: center;
-    }
-    .chart-svg-holder {
-      width: 100%;
-      max-width: 240px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    /* ==========================================================================
-       6. شريط التقدم والشارات التقييمية
-       ========================================================================== */
-    .progress-track {
-      width: 100%;
-      height: 14px;
-      background: var(--surface-soft);
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid var(--surface-border);
-    }
-    .progress-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #2563EB 0%, #16A34A 100%);
-      border-radius: 999px;
-      transition: width 0.35s ease;
-    }
-
-    .score-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-weight: 800;
-      font-size: 0.9rem;
-    }
-    .score-green { background: var(--score-green-bg); color: var(--score-green); border: 1px solid var(--score-green); }
-    .score-yellow { background: var(--score-yellow-bg); color: var(--score-yellow); border: 1px solid var(--score-yellow); }
-    .score-orange { background: var(--score-orange-bg); color: var(--score-orange); border: 1px solid var(--score-orange); }
-    .score-red { background: var(--score-red-bg); color: var(--score-red); border: 1px solid var(--score-red); }
-    .score-neutral { background: var(--surface-soft); color: var(--text-muted); border: 1px solid var(--surface-border); }
-
-    /* ==========================================================================
-       7. بطاقات التعبئة للمؤشرات العشرة (مصممة لكبار السن بدون جداول معقدة)
-       ========================================================================== */
+.bottom-nav {
+  position:fixed;z-index:95;inset:auto 0 0;background:var(--surface-card);border-top:1px solid var(--surface-border);
+  padding:5px max(5px,env(safe-area-inset-right)) max(5px,var(--safe-bottom)) max(5px,env(safe-area-inset-left));
+  box-shadow:0 -6px 24px #14325b11;
+}
+.nav-list { width:min(100%,760px);margin-inline:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px; }
+.bottom-nav-btn {
+  display:grid;align-content:center;justify-items:center;min-height:56px;min-width:0;padding:.23em .04em;gap:.08em;
+  color:var(--text-muted);font-weight:750;font-size:1rem;line-height:1.24;border:none;border-radius:12px;background:transparent;cursor:pointer;
+}
+.bottom-nav-btn svg { width:23px;height:23px; }
+.bottom-nav-btn.active { color:var(--navy-700);background:var(--blue-bg); }
+@media (max-width:390px) { .bottom-nav-btn { font-size:16px; } }
+@media (min-width:660px) {
+  .header-inner,.status-wrap,.page-container { width:min(calc(100% - 44px),var(--content)); }
+  .icon-action-btn { padding-inline:.77rem; }
+  .icon-action-btn span { display:inline; }
+  .hero-illustration-card:not(.login-hero) { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }
+  .hero-copy { padding:1.35rem 1.35rem 1.4rem .55rem; }
+  .hero-svg-wrap svg { max-height:290px; }
+  .axes-grid { grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem; }
+  .axis-card { min-height:148px;padding:.88rem; }
+  .axis-picture { width:52px;height:52px; }
+  .charts-grid { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr); }
+}
+@media (min-width:840px) {
+  .login-layout { min-height:calc(100vh - 38px);min-height:calc(100dvh - 38px);grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);align-items:center;gap:1.2rem; }
+  .login-layout .hero-svg-wrap svg { max-height:310px; }
+  .login-layout .hero-copy { padding:1.4rem; }
+  .login-card { padding:1.35rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { transition:none !important;animation:none !important;scroll-behavior:auto !important; }
+}
     .kpi-card {
       background: var(--surface-card);
       border-radius: 20px;
@@ -733,58 +397,6 @@
     /* ==========================================================================
        8. شريط التنقل السفلي الثابت (5 أيقونات واضحة بارتفاع مريح للهاتف)
        ========================================================================== */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--surface-card);
-      border-top: 1px solid var(--surface-border);
-      box-shadow: 0 -6px 20px rgba(19, 50, 92, 0.1);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      padding: 6px 6px calc(6px + var(--safe-bottom));
-      z-index: 95;
-    }
-    @media (min-width: 860px) {
-      .bottom-nav {
-        right: 78px;
-      }
-    }
-    .bottom-nav-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 6px 2px;
-      min-height: 54px;
-      border-radius: 14px;
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 0.76rem;
-      gap: 3px;
-      transition: all 0.2s ease;
-    }
-    .bottom-nav-btn svg {
-      width: 24px;
-      height: 24px;
-    }
-    .bottom-nav-btn.active {
-      color: var(--navy-700);
-      background: rgba(31, 78, 140, 0.11);
-      font-weight: 900;
-    }
-    html[data-theme="dark"] .bottom-nav-btn.active {
-      color: #60A5FA;
-      background: rgba(96, 165, 250, 0.16);
-    }
-
-    /* ==========================================================================
-       9. النوافذ المنبثقة (Modals) ورسائل التنبيه (Toasts)
-       ========================================================================== */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -882,7 +494,7 @@
     /* بطاقات كلمات السر القابلة للطباعة للمدارس الـ 23 */
     .credentials-print-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
       gap: 12px;
       margin-top: 14px;
     }
@@ -936,153 +548,108 @@
         text-align: center;
       }
     }
+  
+/* عناصر المشروع المشتركة بعد نقل الشريط والتنقل إلى التصميم الجديد. */
+.input-std,.input-big { font-size:max(16px,1rem);min-width:0;max-width:100%; }
+.input-std { min-height:50px; }
+.kpi-help-btn { min-width:48px;min-height:48px; }
+.official-table .btn,.official-table .input-std { min-height:48px !important;font-size:1rem !important; }
+.login-card .privacy-alert { margin:0; }
+.table-responsive { max-width:100%; }
+@media (max-width:390px) {
+  .login-segment .design-icon { width:1.1em;height:1.1em; }
+}
+@media print { .status-wrap { display:none !important; } }
+
   </style>
 </head>
 <body>
-
-  <!-- ==========================================================================
-       شاشة البداية (Splash Screen)
-       ========================================================================== -->
-  <div id="splashScreen" class="splash-screen">
-    <div class="splash-logo-box">
-      <svg width="68" height="68" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="20" y="14" width="80" height="94" rx="12" fill="#FFFFFF"/>
-        <rect x="40" y="6" width="40" height="16" rx="6" fill="#F59E0B"/>
-        <rect x="32" y="54" width="12" height="28" rx="3" fill="#3B82F6"/>
-        <rect x="54" y="42" width="12" height="40" rx="3" fill="#22C55E"/>
-        <rect x="76" y="30" width="12" height="52" rx="3" fill="#8B5CF6"/>
-        <path d="M32 94 L46 102 L88 88" stroke="#1F4E8C" stroke-width="6" stroke-linecap="round"/>
-      </svg>
-    </div>
-    <h1 style="margin:0 0 6px;font-size:1.45rem;font-weight:900;" translate="no">بطاقة الأداء المتوازن (BSC)</h1>
-    <p style="margin:0 0 4px;font-size:1.05rem;font-weight:700;opacity:0.95;">مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي</p>
-    <p style="margin:0 0 20px;font-size:0.95rem;opacity:0.85;">مراقبة التربية والتعليم سلوق</p>
-    <div style="width:180px;height:6px;background:rgba(255,255,255,0.2);border-radius:99px;overflow:hidden;">
-      <div id="splashProgress" style="width:65%;height:100%;background:#F59E0B;border-radius:99px;transition:width 0.4s;"></div>
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-7h6v7"/></symbol>
+    <symbol id="i-fill" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v4H9zM8 11l1.5 1.5L12 10m2 2h2m-8 5 1.5 1.5L12 16m2 2h2"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><path d="M19 13A8 8 0 1 1 11 5m5 8a4 4 0 1 1-4-4m0 4 7-7m0 0h3m-3 0V3"/></symbol>
+    <symbol id="i-reports" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 22h8m-4-4v4M7 14v-3m5 3V8m5 6v-5"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m10 3-.5 2.4-2 .9-2.1-.9-2 3.5 1.7 1.6v3l-1.7 1.6 2 3.5 2.1-.9 2 .9.5 2.4h4l.5-2.4 2-.9 2.1.9 2-3.5-1.7-1.6v-3l1.7-1.6-2-3.5-2.1.9-2-.9L14 3Z"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="12" cy="9" r="3"/><path d="M6.5 21v-2a5.5 5.5 0 0 1 11 0v2M3 13a3.5 3.5 0 0 1-1 0m2-7a2.7 2.7 0 0 0-.2 5.3M2 20v-2a4 4 0 0 1 3-3.9m15-8a2.7 2.7 0 0 1 .2 5.3M22 20v-2a4 4 0 0 0-3-3.9"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 3 6 3 2 4v15c4-1 7-1 10 2 3-3 6-3 10-2V4c-4-1-7-1-10 2Zm0 0v15M5 8c2-.2 3.5.2 5 1m-5 4c2-.2 3.5.2 5 1m4-5c1.5-.8 3-1.2 5-1m-5 6c1.5-.8 3-1.2 5-1"/></symbol>
+    <symbol id="i-growth" viewBox="0 0 24 24"><path d="m2 7 10-4 10 4-10 4Zm4 2v4c4 2.5 8 2.5 12 0V9m4-2v6M4 21h3v-3m3 3h3v-4m3 4h4v-5"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M11 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6m-1-8h11m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0m-11 4a6 6 0 0 1 8 0m-4 4h.01"/></symbol>
+    <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 3l18 18M2 8l1-1m4-2a16 16 0 0 1 15 3m-17 4 3-2m4-1a11 11 0 0 1 7 3M8 16a6 6 0 0 1 4-1.8m0 5.8h.01"/></symbol>
+    <symbol id="i-tick" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m14 5 5 5m-15 6 12-12a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20H4Z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.7 2.7 0 1 1 3.6 2.6c-.7.3-.9.8-.9 1.8m0 3.1h.01"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12c2-4 6-6 10-6s8 2 10 6c-2 4-6 6-10 6S4 16 2 12Z"/><circle cx="12" cy="12" r="2.4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 3-6.5 18-4.2-8.2L3 9Zm0 0-10.7 9.8"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3m-12-4h12v8H6Z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M3 21l1.5-4A9 9 0 1 1 8 20Zm6-10h.01m3 0h.01m3 0h.01"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2"/></symbol>
+    <symbol id="i-school" viewBox="0 0 24 24"><path d="M3 21V9l9-6 9 6v12ZM9 21v-5h6v5m-8-9h.01m10 0h.01m-5-3h.01"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20ZM12 9v5m0 3h.01"/></symbol>
+    <symbol id="i-device" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></symbol>
+  </svg>
+  <div id="splashScreen" class="splash-screen" role="status">
+    <div>
+      <img class="splash-logo-box" src="./assets/icon-192.png" alt="">
+      <h1>بطاقة الأداء المتوازن</h1>
+      <p>مراقبة التربية والتعليم سلوق</p>
+      <div class="splash-meter" aria-hidden="true"><div id="splashProgress"></div></div>
     </div>
   </div>
-
-  <!-- حاوية رسائل التنبيه الفورية (Toasts) -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
-
-  <!-- ==========================================================================
-       الهيكل الرئيسي للمنظومة
-       ========================================================================== -->
   <div class="app-shell">
-    <!-- الشريط الجانبي الكحلي (يظهر في الحاسوب والأجهزة اللوحية مطابقاً للصورة المرفقة) -->
-    <aside class="desktop-sidebar no-print" aria-label="القائمة الجانبية">
-      <button type="button" class="side-nav-btn" onclick="toggleQuickMenuModal()" title="القائمة السريعة">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
-      </button>
-      <div style="height:14px;"></div>
-      <button type="button" class="side-nav-btn active" data-nav="home" onclick="switchTab('home')" title="الرئيسية">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
-        <span class="side-nav-label">الرئيسية</span>
-      </button>
-      <button type="button" class="side-nav-btn" data-nav="fill" onclick="switchTab('fill')" title="التعبئة والمراجعة">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>
-        <span class="side-nav-label" id="sideNavFillLabel">التعبئة</span>
-      </button>
-      <button type="button" class="side-nav-btn" data-nav="goals" onclick="switchTab('goals')" title="الأهداف والدليل">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
-        <span class="side-nav-label">الأهداف</span>
-      </button>
-      <button type="button" class="side-nav-btn" data-nav="reports" onclick="switchTab('reports')" title="التقارير والتصدير">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
-        <span class="side-nav-label">التقارير</span>
-      </button>
-      <button type="button" class="side-nav-btn" data-nav="settings" onclick="switchTab('settings')" title="الإعدادات">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span class="side-nav-label">الإعدادات</span>
-      </button>
-    </aside>
-
-    <!-- منطقة المحتوى الرئيسي -->
     <div class="main-area">
-      <!-- الشريط العلوي الثابت -->
-      <header class="top-header no-print">
-        <div class="header-brand">
-          <div style="width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/>
-              <path d="M5 13.18v4L12 21l7-3.82v-4"/>
-            </svg>
+      <header id="topHeader" class="top-header no-print" hidden>
+        <div class="header-inner">
+          <div class="header-brand">
+            <img class="header-mark" src="./assets/icon-192.png" alt="">
+            <div><strong class="header-title" id="headerMainTitle">بطاقة الأداء المتوازن</strong>
+              <p class="header-subtitle" id="headerSubTitle">مراقبة التربية والتعليم سلوق</p></div>
           </div>
-          <div class="header-title-wrap">
-            <h1 class="header-title" id="headerMainTitle" translate="no">بطاقة الأداء المتوازن – سلوق</h1>
-            <p class="header-subtitle" id="headerSubTitle">مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي</p>
+          <div class="header-actions">
+            <button type="button" class="icon-action-btn" onclick="openHowToUseModal()" aria-label="كيف أستخدم المنظومة؟"><svg class="design-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-help"/></svg><span>مساعدة</span></button>
+            <button type="button" class="icon-action-btn" onclick="performLogout()" aria-label="تسجيل الخروج"><svg class="design-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-exit"/></svg><span>خروج</span></button>
           </div>
-        </div>
-
-        <div class="header-actions">
-          <!-- مؤشر حالة الاتصال والمزامنة -->
-          <div id="syncStatusPill" class="sync-pill online" title="حالة الاتصال والمزامنة">
-            <span id="syncStatusDot">●</span>
-            <span id="syncStatusText">متصل ✓</span>
-          </div>
-
-          <!-- زر تكبير الخط (3 مستويات) -->
-          <button type="button" class="icon-action-btn" onclick="cycleFontSize()" title="تكبير حجم الخط لكبار السن">
-            <span>خط</span>
-            <span id="fontScaleLabel">1x</span>
-          </button>
-
-          <!-- زر الوضع الليلي -->
-          <button type="button" class="icon-action-btn" onclick="toggleDarkMode()" title="تبديل الوضع الليلي / النهاري" id="themeToggleBtn">
-            🌙
-          </button>
-
-          <!-- زر المساعدة السريعة (كيف أستخدم؟) -->
-          <button type="button" class="icon-action-btn" onclick="openHowToUseModal()" title="كيف أستخدم المنظومة؟">
-            ؟
-          </button>
         </div>
       </header>
-
-      <!-- المحتوى المتغير حسب الشاشة وحالة الدخول -->
-      <main id="appMainContent" class="page-container"></main>
+      <div class="status-wrap no-print" id="syncRegion" hidden>
+        <div id="syncStatusPill" class="sync-pill" role="status" aria-live="polite">
+          <span id="syncStatusIcon" aria-hidden="true"></span><span id="syncStatusText"></span>
+        </div>
+      </div>
+      <main id="appMainContent" class="page-container login-page"></main>
     </div>
   </div>
-
-  <!-- ==========================================================================
-       شريط التنقل السفلي الثابت (5 أيقونات: الرئيسية، التعبئة، الأهداف، التقارير، الإعدادات)
-       ========================================================================== -->
-  <nav id="bottomNavBar" class="bottom-nav no-print" aria-label="التنقل السفلي">
-    <button type="button" class="bottom-nav-btn active" data-nav="home" onclick="switchTab('home')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/></svg>
-      <span>الرئيسية</span>
-    </button>
-    <button type="button" class="bottom-nav-btn" data-nav="fill" onclick="switchTab('fill')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>
-      <span id="bottomNavFillLabel">التعبئة</span>
-    </button>
-    <button type="button" class="bottom-nav-btn" data-nav="goals" onclick="switchTab('goals')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
-      <span>الأهداف</span>
-    </button>
-    <button type="button" class="bottom-nav-btn" data-nav="reports" onclick="switchTab('reports')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
-      <span>التقارير</span>
-    </button>
-    <button type="button" class="bottom-nav-btn" data-nav="settings" onclick="switchTab('settings')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <span>الإعدادات</span>
-    </button>
+  <nav id="bottomNavBar" class="bottom-nav no-print" aria-label="التنقل الرئيسي" hidden>
+    <div class="nav-list">
+      <button class="bottom-nav-btn" type="button" data-nav="home" onclick="switchTab('home')">
+        <svg class="design-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-home"/></svg><span>الرئيسية</span>
+      </button>
+      <button class="bottom-nav-btn" type="button" data-nav="fill" onclick="switchTab('fill')">
+        <svg class="design-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-fill"/></svg><span id="bottomNavFillLabel">التعبئة</span>
+      </button>
+      <button class="bottom-nav-btn" type="button" data-nav="goals" onclick="switchTab('goals')">
+        <svg class="design-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-target"/></svg><span>الأهداف</span>
+      </button>
+      <button class="bottom-nav-btn" type="button" data-nav="reports" onclick="switchTab('reports')">
+        <svg class="design-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-reports"/></svg><span>التقارير</span>
+      </button>
+      <button class="bottom-nav-btn" type="button" data-nav="settings" onclick="switchTab('settings')">
+        <svg class="design-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-settings"/></svg><span>الإعدادات</span>
+      </button>
+    </div>
   </nav>
-
-  <!-- ==========================================================================
-       نافذة الحوار والتأكيد المخصصة (Custom Modal Dialog)
-       ========================================================================== -->
-  <div id="customModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-card" id="customModalCard"></div>
+  <div id="customModalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeCustomModal()">
+    <div id="customModalCard" class="modal-card" role="dialog" aria-modal="true" aria-label="نافذة المنظومة"></div>
   </div>
-
-  <!-- منطقة التقرير الرسمي المخصص للطباعة وحفظ PDF بحجم A4 -->
   <div id="printableReportArea"></div>
-
-  <!-- ==========================================================================
-       البرمجة الكاملة للمنظومة (Vanilla JS + Firebase + Offline Sync + XLSX Writer)
-       ========================================================================== -->
+  <noscript><p class="page-container">فعّل JavaScript لفتح منظومة بطاقة الأداء.</p></noscript>
   <script>
     /**
      * ============================================================================
@@ -1469,14 +1036,16 @@
      * [ثالثاً] حالة التطبيق العامة (State Management) والتخزين المحلي الرديف
      * ============================================================================
      */
-    const STORAGE_KEY = "bsc_saluq_system_state_v1";
+    const PREVIEW_STORAGE_KEY = "bsc_saluq_preview_state_v2";
     const INACTIVITY_LIMIT_MS = 10 * 60 * 1000; // 10 دقائق خمول للتسجيل التلقائي للخروج
     const INACTIVITY_WARN_MS  = 9.5 * 60 * 1000; // تنبيه قبل 30 ثانية من الخروج
 
     let appState = {
       // هل تم ربط إعدادات Firebase حقيقية؟
       isFirebaseConfigured: false,
-      firebaseConnected: false,
+      firebaseSetupState: "loading",
+      loginError: "",
+      loginBusy: false,
       syncStatus: navigator.onLine ? "online" : "offline", // online | offline | synced
 
       // جلسة المستخدم الحالية
@@ -1501,13 +1070,7 @@
       inspectedSchoolId: "s01",
 
       // الإعدادات المركزية للمراقبة (settings/main)
-      settings: {
-        whatsappNumber: "218910000000",
-        currentQuarter: 1,
-        year: "2026/2027",
-        quarterEndDate: "2026-12-15",
-        targets: {} // يمكن للمدير تعديل المستهدفات، وتُملأ افتراضياً من KPIS_DATA
-      },
+      settings: initialSettings(),
 
       // تقارير المدارس: مفتاحها {schoolId}_{yearSafe}_Q{quarter}
       reports: {},
@@ -1528,6 +1091,7 @@
     let inactivityTimer = null;
     let inactivityWarnTimer = null;
     let autoSaveDebounceTimer = null;
+    let pendingEdit = null;
 
     // تهيئة المستهدفات الافتراضية في الإعدادات
     function initDefaultTargets() {
@@ -1537,7 +1101,6 @@
       });
       return t;
     }
-    appState.settings.targets = initDefaultTargets();
 
     // تغليف localStorage بـ try/catch للعمل الآمن في جميع المتصفحات
     function safeStorageGet(key) {
@@ -1557,30 +1120,52 @@
       }
     }
 
-    // استرجاع الحالة المحفوظة محلياً + إنشاء بيانات نموذجية واقعية للمعاينة الفورية عند أول تشغيل
-    function loadLocalState() {
-      const saved = safeStorageGet(STORAGE_KEY);
-      if (saved && typeof saved === "object") {
-        if (saved.settings) {
-          appState.settings = Object.assign({}, appState.settings, saved.settings);
-          if (!appState.settings.targets || Object.keys(appState.settings.targets).length === 0) {
-            appState.settings.targets = initDefaultTargets();
-          }
-        }
-        if (saved.reports) appState.reports = saved.reports;
-        if (saved.reviews) appState.reviews = saved.reviews;
-        if (saved.session) appState.session = saved.session;
-      } else {
-        seedInitialSampleData();
-      }
+    // المعاينة لها نسختها وحدها. Firebase يدير البيانات الفعلية والكتابات المؤجلة.
+    function initialSettings() {
+      return {
+        whatsappNumber:"218910000000", currentQuarter:1, year:"2026/2027",
+        quarterEndDate:"2026-12-15", targets:initDefaultTargets()
+      };
     }
 
-    function saveLocalState() {
-      safeStorageSet(STORAGE_KEY, {
-        settings: appState.settings,
-        reports: appState.reports,
-        reviews: appState.reviews,
-        session: appState.session
+    function resetVisibleData() {
+      appState.settings = initialSettings();
+      appState.reports = {};
+      appState.reviews = {};
+      appState.generatedCredentials = [];
+      const printArea = document.getElementById("printableReportArea");
+      if (printArea) printArea.replaceChildren();
+      document.getElementById("customModalCard")?.replaceChildren();
+    }
+
+    function loadPreviewData() {
+      resetVisibleData();
+      const saved = safeStorageGet(PREVIEW_STORAGE_KEY);
+      if (!saved || typeof saved !== "object") {
+        seedInitialSampleData();
+        return;
+      }
+      if (saved.settings) {
+        appState.settings = { ...appState.settings, ...saved.settings, targets: saved.settings.targets || initDefaultTargets() };
+      }
+      appState.reports = saved.reports || {};
+      appState.reviews = saved.reviews || {};
+    }
+
+    function loadLocalState() {
+      const storedSession = safeStorageGet(PREVIEW_STORAGE_KEY)?.session;
+      if (storedSession?.mode !== "preview") return;
+      if (!["school","manager"].includes(storedSession.role)) return;
+      if (storedSession.role === "school" && !SCHOOLS_LIST.some((school) => school.id === storedSession.schoolId)) return;
+      loadPreviewData();
+      appState.session = storedSession;
+      resetInactivityTimer();
+    }
+
+    function saveLocalState(session=appState.session) {
+      if (appState.session?.mode !== "preview") return;
+      safeStorageSet(PREVIEW_STORAGE_KEY, {
+        settings:appState.settings, reports:appState.reports, reviews:appState.reviews, session
       });
     }
 
@@ -1872,97 +1457,110 @@
       );
     }
 
-    async function initFirebaseIfConfigured() {
-      // السماح أيضاً بقراءة إعدادات Firebase إذا أدخلها المدير من شاشة الإعدادات وحفظها محلياً
-      const savedFbConfig = safeStorageGet("bsc_saluq_custom_firebase_config");
-      const activeConfig = isRealFirebaseConfig(savedFbConfig) ? savedFbConfig : FIREBASE_CONFIG;
+    function getActiveFirebaseConfig() {
+      const saved = safeStorageGet("bsc_saluq_custom_firebase_config");
+      return isRealFirebaseConfig(saved) ? saved : FIREBASE_CONFIG;
+    }
 
+    async function initFirebaseIfConfigured() {
+      const activeConfig = getActiveFirebaseConfig();
       if (!isRealFirebaseConfig(activeConfig)) {
-        appState.isFirebaseConfigured = false;
-        updateSyncIndicator(navigator.onLine ? "online" : "offline");
+        appState.firebaseSetupState = "missing";
+        renderApp();
         return;
       }
 
+      appState.firebaseSetupState = "loading";
+      renderApp();
       try {
         const [appMod, authMod, fsMod] = await Promise.all([
           import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
           import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
           import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
         ]);
-
         fbModules = { appMod, authMod, fsMod };
         fbApp = appMod.initializeApp(activeConfig);
         fbAuth = authMod.getAuth(fbApp);
-
-        // تفعيل التخزين المحلي الدائم persistentLocalCache للعمل بلا إنترنت والمزامنة التلقائية
         try {
           fbDb = fsMod.initializeFirestore(fbApp, {
-            localCache: fsMod.persistentLocalCache({
-              tabManager: fsMod.persistentMultipleTabManager()
-            })
+            localCache: fsMod.persistentLocalCache({ tabManager: fsMod.persistentMultipleTabManager() })
           });
-        } catch (cacheErr) {
+        } catch {
           fbDb = fsMod.getFirestore(fbApp);
         }
-
         appState.isFirebaseConfigured = true;
-        appState.firebaseConnected = true;
-
-        // مراقبة حالة جلسة المستخدم في Firebase Auth
         authMod.onAuthStateChanged(fbAuth, async (user) => {
-          if (user) {
-            await resolveFirebaseUserSession(user);
-          } else if (appState.session && appState.session.mode === "firebase") {
+          appState.firebaseSetupState = "ready";
+          if (user && appState.session?.mode !== "preview") {
+            if (!await resolveFirebaseUserSession(user) && !appState.session) {
+              if (appState.loginBusy) renderLoginError(appState.loginError);
+              else renderApp();
+            }
+          } else if (!user && appState.session?.mode === "firebase") {
+            stopFirestoreRealtimeListeners();
+            clearPendingEdit();
+            resetVisibleData();
             appState.session = null;
-            saveLocalState();
+            appState.activeTab = "home";
+            renderApp();
+          } else if (!appState.session) {
             renderApp();
           }
         });
-      } catch (err) {
-        console.warn("تعذر تحميل مكتبات Firebase، سيتم العمل بالوضع المحلي الرديف:", err);
+      } catch {
         appState.isFirebaseConfigured = false;
+        appState.firebaseSetupState = "error";
+        if (!appState.session) renderApp();
       }
     }
 
+    let pendingFirebaseProfile = null;
     async function resolveFirebaseUserSession(user) {
-      if (!fbDb || !fbModules) return;
+      if (!fbDb || !fbModules) return false;
+      if (appState.session?.mode === "firebase" && appState.session.uid === user.uid) return true;
+      if (pendingFirebaseProfile?.uid === user.uid) return pendingFirebaseProfile.promise;
       const { fsMod } = fbModules;
-      try {
-        const userSnap = await fsMod.getDoc(fsMod.doc(fbDb, "users", user.uid));
-        let role = "school";
-        let schoolId = "s01";
-
-        if (userSnap.exists()) {
-          const data = userSnap.data();
-          role = data.role || "school";
-          schoolId = data.schoolId || "s01";
-        } else if (user.email) {
-          // اشتقاق المدرسة تلقائياً من البريد الداخلي s01@bsc-saluq.app إن لم تكن الوثيقة مكتملة
-          const prefix = user.email.split("@")[0].toLowerCase();
-          const matchedSchool = SCHOOLS_LIST.find((s) => s.id === prefix);
-          if (matchedSchool) {
-            role = "school";
-            schoolId = matchedSchool.id;
-          } else {
-            role = "manager";
-            schoolId = null;
+      const promise = (async () => {
+        try {
+          const snap = await fsMod.getDoc(fsMod.doc(fbDb,"users",user.uid));
+          if (fbAuth.currentUser?.uid !== user.uid || appState.session?.mode === "preview") return false;
+          const data = snap.exists() ? snap.data() : null;
+          const school = data?.role === "school" ? SCHOOLS_LIST.find((entry) => entry.id === data.schoolId) : null;
+          if (data?.role !== "manager" && !school) {
+            appState.loginError = "الحساب موجود ولكن دوره غير مفعّل. تواصل مع مدير المكتب.";
+            return false;
           }
+          stopFirestoreRealtimeListeners();
+          clearPendingEdit();
+          resetVisibleData();
+          appState.session = {
+            uid:user.uid,email:user.email,role:data.role,schoolId:school?.id || null,mode:"firebase"
+          };
+          appState.syncStatus = "pending";
+          appState.activeTab = "home";
+          appState.loginError = "";
+          resetInactivityTimer();
+          startFirestoreRealtimeListeners();
+          renderApp();
+          return true;
+        } catch {
+          appState.loginError = "تعذر التحقق من صلاحية الحساب. تحقق من الاتصال وحاول مجدداً.";
+          return false;
         }
-
-        appState.session = {
-          uid: user.uid,
-          email: user.email,
-          role,
-          schoolId,
-          mode: "firebase"
-        };
-        saveLocalState();
-        resetInactivityTimer();
-        startFirestoreRealtimeListeners();
-        renderApp();
-      } catch (err) {
-        showToast("تم الدخول بحسابك (وضع العمل المحلي نشط)", "warning");
+      })();
+      pendingFirebaseProfile = { uid:user.uid,promise };
+      try {
+        return await promise;
+      } finally {
+        if (pendingFirebaseProfile?.promise === promise) pendingFirebaseProfile = null;
       }
+    }
+
+    function renderRealtimeUpdate() {
+      const active = document.activeElement;
+      const main = document.getElementById("appMainContent");
+      if (active && main?.contains(active) && active.matches("input,textarea,select")) return;
+      renderApp();
     }
 
     // الاشتراك اللحظي عبر onSnapshot في Firestore للمدرسة أو المدير
@@ -1978,7 +1576,7 @@
           if (snap.exists()) {
             appState.settings = Object.assign({}, appState.settings, snap.data());
             saveLocalState();
-            renderApp();
+            renderRealtimeUpdate();
           }
         },
         () => {}
@@ -1994,9 +1592,9 @@
             qSnap.forEach((d) => {
               appState.reports[d.id] = d.data();
             });
-            updateSyncIndicator(qSnap.metadata.hasPendingWrites ? "offline" : "synced");
+            updateSyncIndicator(qSnap.metadata.hasPendingWrites || qSnap.metadata.fromCache ? "pending" : "online");
             saveLocalState();
-            renderApp();
+            renderRealtimeUpdate();
           },
           () => {}
         );
@@ -2007,7 +1605,7 @@
               appState.reviews[d.id] = d.data();
             });
             saveLocalState();
-            renderApp();
+            renderRealtimeUpdate();
           },
           () => {}
         );
@@ -2026,9 +1624,9 @@
             qSnap.forEach((d) => {
               appState.reports[d.id] = d.data();
             });
-            updateSyncIndicator(qSnap.metadata.hasPendingWrites ? "offline" : "synced");
+            updateSyncIndicator(qSnap.metadata.hasPendingWrites || qSnap.metadata.fromCache ? "pending" : "online");
             saveLocalState();
-            renderApp();
+            renderRealtimeUpdate();
           },
           () => {}
         );
@@ -2043,7 +1641,7 @@
               appState.reviews[d.id] = d.data();
             });
             saveLocalState();
-            renderApp();
+            renderRealtimeUpdate();
           },
           () => {}
         );
@@ -2058,26 +1656,25 @@
       firestoreUnsubscribers = [];
     }
 
-    // حفظ تقرير مدرسة في Firestore (مع persistentLocalCache يعمل حتى بلا إنترنت) + الحفظ المحلي
+    // يدير Firestore تخزين المسودة ومزامنتها. المعاينة تحفظ في مساحة مستقلة.
     async function persistSchoolReport(reportDocId, reportPayload, showSentIndicator) {
+      const session = appState.session;
+      if (!session) return false;
       appState.reports[reportDocId] = reportPayload;
-      saveLocalState();
-
-      if (!navigator.onLine) {
-        updateSyncIndicator("offline");
-      } else if (showSentIndicator) {
-        updateSyncIndicator("synced");
+      if (session.mode === "preview") {
+        saveLocalState();
+        return true;
       }
-
-      if (appState.isFirebaseConfigured && fbDb && fbModules && appState.session && appState.session.mode === "firebase") {
-        try {
-          const { fsMod } = fbModules;
-          await fsMod.setDoc(fsMod.doc(fbDb, "reports", reportDocId), reportPayload, { merge: true });
-          updateSyncIndicator(navigator.onLine ? "synced" : "offline");
-        } catch (err) {
-          console.warn("سيتم إرسال التقرير تلقائياً عند توفر الاتصال:", err);
-          updateSyncIndicator("offline");
-        }
+      if (!appState.isFirebaseConfigured || !fbDb || !fbModules || fbAuth?.currentUser?.uid !== session.uid) return false;
+      updateSyncIndicator("pending");
+      try {
+        const { fsMod } = fbModules;
+        await fsMod.setDoc(fsMod.doc(fbDb,"reports",reportDocId),reportPayload,{ merge:true });
+        if (appState.session === session) updateSyncIndicator(showSentIndicator ? "synced" : "online");
+        return true;
+      } catch {
+        if (appState.session === session) updateSyncIndicator("warning");
+        return false;
       }
     }
 
@@ -2119,29 +1716,36 @@
       appState.syncStatus = state;
       const pill = document.getElementById("syncStatusPill");
       const text = document.getElementById("syncStatusText");
-      if (!pill || !text) return;
+      const icon = document.getElementById("syncStatusIcon");
+      if (!pill || !text || !icon) return;
 
-      pill.classList.remove("online", "offline", "synced");
-      if (!navigator.onLine || state === "offline") {
-        pill.classList.add("offline");
-        text.textContent = "بدون إنترنت – سيتم الإرسال لاحقاً";
-      } else if (state === "synced") {
-        pill.classList.add("synced");
-        text.textContent = "تم الإرسال ✓";
-      } else {
-        pill.classList.add("online");
-        text.textContent = "متصل ✓";
+      const [kind,graphic,message] = appState.session?.mode === "preview"
+        ? ["preview","reports","معاينة ببيانات تجريبية"]
+        : !navigator.onLine
+        ? ["offline","off","بدون إنترنت – سيتم الإرسال لاحقاً"]
+        : ({
+          synced:["synced","tick","تم الإرسال ✓"],
+          pending:["pending","time","جارٍ المزامنة…"],
+          warning:["warning","alert","تعذر الحفظ. أعد المحاولة."],
+          online:["online","wifi","متصل ✓"]
+        })[state] || ["pending","time","جارٍ الاتصال…"];
+
+      pill.className = "sync-pill " + kind;
+      if (text.textContent !== message) {
+        text.textContent = message;
+        icon.innerHTML = designIcon(graphic);
       }
     }
 
-    window.addEventListener("online", () => {
-      updateSyncIndicator("synced");
-      showToast("عاد الاتصال بالإنترنت – تمت مزامنة البيانات المحفوظة ✓", "success");
+    window.addEventListener("online",() => {
+      updateSyncIndicator(appState.session?.mode === "firebase" ? "pending" : "online");
+      if (appState.session?.mode === "firebase") showToast("عاد الاتصال. تابع حالة المزامنة.","success");
     });
 
-    window.addEventListener("offline", () => {
+    window.addEventListener("offline",() => {
+      if (appState.session?.mode !== "firebase") return;
       updateSyncIndicator("offline");
-      showToast("انقطع الإنترنت – يمكنك مواصلة التعبئة وسيتم الإرسال تلقائياً لاحقاً", "warning");
+      showToast("انقطع الاتصال. يمكنك مواصلة التعبئة.","warning");
     });
 
     // الخروج التلقائي بعد 10 دقائق خمول لحماية حساب المدرسة أو المدير
@@ -2245,24 +1849,19 @@
       }
       updateNavHighlight();
       renderApp();
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     };
 
     function updateNavHighlight() {
       const buttons = document.querySelectorAll("[data-nav]");
-      buttons.forEach((btn) => {
-        if (btn.getAttribute("data-nav") === appState.activeTab) {
-          btn.classList.add("active");
-        } else {
-          btn.classList.remove("active");
-        }
+      buttons.forEach((button) => {
+        const active = button.getAttribute("data-nav") === appState.activeTab;
+        button.classList.toggle("active",active);
+        if (active) button.setAttribute("aria-current","page");
+        else button.removeAttribute("aria-current");
       });
-
-      const fillLblSide = document.getElementById("sideNavFillLabel");
-      const fillLblBot = document.getElementById("bottomNavFillLabel");
-      const isMgr = appState.session && appState.session.role === "manager";
-      if (fillLblSide) fillLblSide.textContent = isMgr ? "المراجعة" : "التعبئة";
-      if (fillLblBot) fillLblBot.textContent = isMgr ? "مراجعة المكتب" : "التعبئة";
+      const fill = document.getElementById("bottomNavFillLabel");
+      if (fill) fill.textContent = appState.session?.role === "manager" ? "المراجعة" : "التعبئة";
     }
 
     /**
@@ -2271,497 +1870,368 @@
      * ============================================================================
      */
 
-    // 1. رسم البانر الرئيسي (سبورة التقييم + قبعة التخرج + الكتب + مبنى المدرسة)
     function renderHeroIllustrationSvg() {
-      return `
-      <svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="بطاقة الأداء المتوازن مراقبة التربية والتعليم سلوق">
-        <defs>
-          <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#A5D2FF"/>
-            <stop offset="65%" stop-color="#E1F0FF"/>
-            <stop offset="100%" stop-color="#F5FAFF"/>
-          </linearGradient>
-          <linearGradient id="boardFrame" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#28558E"/>
-            <stop offset="100%" stop-color="#173763"/>
-          </linearGradient>
-          <linearGradient id="waveBlue" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#2563EB"/>
-            <stop offset="50%" stop-color="#3B82F6"/>
-            <stop offset="100%" stop-color="#60A5FA"/>
-          </linearGradient>
-        </defs>
-
-        <!-- السماء والسحاب -->
-        <rect width="800" height="280" fill="url(#skyGrad)"/>
-        <circle cx="680" cy="54" r="32" fill="#FFFFFF" opacity="0.7"/>
-        <circle cx="645" cy="62" r="24" fill="#FFFFFF" opacity="0.7"/>
-        <circle cx="150" cy="48" r="28" fill="#FFFFFF" opacity="0.65"/>
-        <circle cx="185" cy="56" r="22" fill="#FFFFFF" opacity="0.65"/>
-
-        <!-- أشجار وحديقة المدرسة في الخلفية -->
-        <ellipse cx="420" cy="215" rx="390" ry="45" fill="#86EFAC" opacity="0.65"/>
-        <circle cx="370" cy="155" r="34" fill="#4ADE80"/>
-        <circle cx="345" cy="168" r="26" fill="#22C55E"/>
-        <circle cx="745" cy="152" r="38" fill="#4ADE80"/>
-        <circle cx="715" cy="166" r="26" fill="#22C55E"/>
-
-        <!-- مبنى المدرسة الرسمي في الخلفية (يمين/وسط الصورة) -->
-        <g transform="translate(390, 58)">
-          <!-- الجناح الرئيسي للمدرسة -->
-          <rect x="20" y="54" width="300" height="105" rx="4" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
-          <!-- السقف الكحلي المائل -->
-          <polygon points="8,54 170,18 332,54" fill="#1E3A8A"/>
-          <!-- الواجهة الوسطى البارزة -->
-          <rect x="115" y="34" width="110" height="125" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
-          <polygon points="105,34 170,4 235,34" fill="#1F4E8C"/>
-          <!-- شعار قبعة التخرج على واجهة المدرسة -->
-          <polygon points="170,38 152,46 170,54 188,46" fill="#1E3A8A"/>
-          <rect x="163" y="52" width="14" height="6" rx="2" fill="#1E3A8A"/>
-          <!-- بوابة المدرسة والأعمدة -->
-          <rect x="150" y="108" width="40" height="51" rx="6" fill="#1E3A8A"/>
-          <rect x="168" y="108" width="4" height="51" fill="#93C5FD"/>
-          <!-- النوافذ الزرقاء -->
-          <rect x="38" y="72" width="24" height="28" rx="3" fill="#93C5FD"/>
-          <rect x="74" y="72" width="24" height="28" rx="3" fill="#93C5FD"/>
-          <rect x="38" y="112" width="24" height="28" rx="3" fill="#93C5FD"/>
-          <rect x="74" y="112" width="24" height="28" rx="3" fill="#93C5FD"/>
-          <rect x="242" y="72" width="24" height="28" rx="3" fill="#93C5FD"/>
-          <rect x="278" y="72" width="24" height="28" rx="3" fill="#93C5FD"/>
-          <rect x="242" y="112" width="24" height="28" rx="3" fill="#93C5FD"/>
-          <rect x="278" y="112" width="24" height="28" rx="3" fill="#93C5FD"/>
-          <!-- ممر المدرسة -->
-          <polygon points="145,159 195,159 235,205 105,205" fill="#E2E8F0"/>
-        </g>
-
-        <!-- المنصة الدائرية الأمامية -->
-        <ellipse cx="220" cy="232" rx="185" ry="26" fill="#BFD9F8"/>
-
-        <!-- سبورة التقييم الكبيرة (Clipboard) في المقدمة -->
-        <g transform="translate(170, 18) rotate(-4)">
-          <rect x="0" y="16" width="176" height="210" rx="18" fill="url(#boardFrame)"/>
-          <rect x="12" y="28" width="152" height="186" rx="12" fill="#FFFFFF"/>
-          <!-- مشبك السبورة العلوي -->
-          <rect x="52" y="4" width="72" height="24" rx="8" fill="#3B69A8" stroke="#173763" stroke-width="2"/>
-          <rect x="68" y="10" width="40" height="8" rx="4" fill="#93C5FD"/>
-
-          <!-- خط مؤشر متصاعد فوق الأعمدة داخل السبورة -->
-          <polyline points="34,92 60,72 86,80 112,56 138,44" fill="none" stroke="#1D4ED8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="34" cy="92" r="5" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="3"/>
-          <circle cx="60" cy="72" r="5" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="3"/>
-          <circle cx="86" cy="80" r="5" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="3"/>
-          <circle cx="112" cy="56" r="5" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="3"/>
-          <circle cx="138" cy="44" r="5" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="3"/>
-
-          <!-- أعمدة البيان داخل السبورة -->
-          <rect x="28" y="106" width="16" height="20" rx="3" fill="#93C5FD"/>
-          <rect x="52" y="94" width="16" height="32" rx="3" fill="#60A5FA"/>
-          <rect x="76" y="86" width="16" height="40" rx="3" fill="#3B82F6"/>
-          <rect x="100" y="72" width="16" height="54" rx="3" fill="#2563EB"/>
-          <rect x="124" y="60" width="16" height="66" rx="3" fill="#1D4ED8"/>
-
-          <!-- مربعات علامات الصح الثلاثة ✓ -->
-          <g transform="translate(28, 138)">
-            <rect x="0" y="0" width="18" height="18" rx="4" fill="#1E40AF"/>
-            <path d="M4 9l3.5 3.5L14 5" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-            <rect x="28" y="3" width="84" height="5" rx="2.5" fill="#CBD5E1"/>
-            <rect x="28" y="11" width="56" height="4" rx="2" fill="#E2E8F0"/>
-          </g>
-          <g transform="translate(28, 162)">
-            <rect x="0" y="0" width="18" height="18" rx="4" fill="#1E40AF"/>
-            <path d="M4 9l3.5 3.5L14 5" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-            <rect x="28" y="3" width="84" height="5" rx="2.5" fill="#CBD5E1"/>
-            <rect x="28" y="11" width="64" height="4" rx="2" fill="#E2E8F0"/>
-          </g>
-          <g transform="translate(28, 186)">
-            <rect x="0" y="0" width="18" height="18" rx="4" fill="#1E40AF"/>
-            <path d="M4 9l3.5 3.5L14 5" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-            <rect x="28" y="3" width="84" height="5" rx="2.5" fill="#CBD5E1"/>
-            <rect x="28" y="11" width="48" height="4" rx="2" fill="#E2E8F0"/>
-          </g>
-        </g>
-
-        <!-- الكتب وقبعة التخرج الكحلية بجانب السبورة -->
-        <g transform="translate(56, 128)">
-          <!-- الكتاب السفلي الأزرق -->
-          <rect x="0" y="68" width="132" height="26" rx="6" fill="#1E40AF"/>
-          <rect x="8" y="73" width="118" height="16" rx="3" fill="#FEF3C7"/>
-          <!-- الكتاب الأوسط البرتقالي -->
-          <rect x="10" y="44" width="116" height="24" rx="6" fill="#D97706"/>
-          <rect x="16" y="49" width="104" height="14" rx="3" fill="#FFFBEB"/>
-          <!-- قبعة التخرج الكحلية فوق الكتب -->
-          <polygon points="68,0 10,22 68,42 126,22" fill="#172554"/>
-          <polygon points="68,4 18,22 68,38 118,22" fill="#1E3A8A"/>
-          <path d="M38,31 L38,46 C38,52 98,52 98,46 L98,31" fill="#1E3A8A"/>
-          <!-- خيط القبعة الذهبي -->
-          <path d="M68,22 L112,32 L112,52" stroke="#F59E0B" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-          <circle cx="112" cy="53" r="4.5" fill="#F59E0B"/>
-        </g>
-
-        <!-- الموجة الزرقاء السفلية الفاصلة (مطابقة للصورة المرفقة) -->
-        <path d="M0,248 C220,282 520,210 800,252 L800,280 L0,280 Z" fill="url(#waveBlue)" opacity="0.85"/>
-        <path d="M0,262 C260,232 540,284 800,256 L800,280 L0,280 Z" fill="#FFFFFF"/>
-      </svg>`;
+      return `<svg class="hero-art" viewBox="0 0 590 280" role="img" aria-label="مدرسة وسبورة تقييم وقبعة تخرج">
+      <defs>
+        <linearGradient id="ill-sky" x2="0" y2="1"><stop stop-color="#8dccfc"/><stop offset="1" stop-color="#e1f6ff"/></linearGradient>
+        <linearGradient id="ill-turf" x2="0" y2="1"><stop stop-color="#b3dda4"/><stop offset="1" stop-color="#77b795"/></linearGradient>
+        <linearGradient id="ill-board" x2="1" y2="1"><stop stop-color="#366ca9"/><stop offset="1" stop-color="#173b70"/></linearGradient>
+        <linearGradient id="ill-cap" x2="0" y2="1"><stop stop-color="#295990"/><stop offset="1" stop-color="#132d56"/></linearGradient>
+        <linearGradient id="ill-wave" x2="1" y2="0"><stop stop-color="#58aaf0"/><stop offset="1" stop-color="#8bccff"/></linearGradient>
+      </defs>
+      <path fill="url(#ill-sky)" d="M0 0h590v245H0z"/>
+      <circle cx="464" cy="51" r="26" fill="#fff3be" opacity=".86"/>
+      <g fill="#fff" opacity=".64"><path d="M242 56c-8-9 3-19 13-17 2-12 22-16 31-3 12-4 23 4 23 13 10-1 13 7 9 10h-72z"/><path d="M364 30c2-7 10-9 15-8 4-9 17-9 22-1 8-2 15 1 16 8h-53z"/><path d="M66 41c0-11 13-14 19-10 6-12 23-12 28 0 11-1 19 5 20 11H66z"/></g>
+      <path d="M0 183c100-17 173-26 297-8 121-15 207-11 293 7v98H0Z" fill="url(#ill-turf)"/>
+      <path d="M417 205h27l57 75H347Z" fill="#e5e9e4"/>
+      <path d="M225 181h350" stroke="#8dc4a1" stroke-width="19" stroke-linecap="round"/>
+      <g stroke="#b9cce1" stroke-width="2.5" stroke-linejoin="round">
+        <path d="M315 125h232v81H315z" fill="#e4edf9"/>
+        <path d="M302 122h258l-8 11H307Z" fill="#688ead"/>
+        <path d="M379 113l51-30 51 30v94H379Z" fill="#f5f8ff"/>
+        <path d="m374 116 56-34 56 34" fill="none" stroke="#6284a9" stroke-width="7" stroke-linecap="round"/>
+        <path d="M408 163h45v45h-45z" fill="#7ea7c8"/>
+        <path d="M431 164v44M407 175h46" fill="none" stroke="#def0ff"/>
+        <path d="M329 145h36v26h-36zM492 145h39v26h-39zM391 130h14v23h-14zM459 130h14v23h-14z" fill="#70acd3"/>
+        <path d="M346 145v26M511 145v26M329 158h36m127 0h39" stroke="#cce9fb" fill="none"/>
+        <path d="M411 203h43l8 7h-60Z" fill="#b5cce0"/>
+      </g>
+      <path d="m411 116 19-7 19 7-19 7Zm8 4v7c8 4 14 4 22 0v-7" fill="#486e9a"/>
+      <g fill="#6ca47b"><path d="M550 173h8v37h-8zM292 149h7v51h-7z"/><circle cx="553" cy="156" r="18"/><circle cx="565" cy="169" r="14"/><circle cx="542" cy="169" r="15"/><circle cx="295" cy="139" r="18"/><circle cx="282" cy="156" r="13"/></g>
+      <g fill="#98c780"><circle cx="549" cy="152" r="12"/><circle cx="290" cy="134" r="13"/><circle cx="316" cy="192" r="9"/><circle cx="492" cy="199" r="11"/><circle cx="514" cy="197" r="7"/></g>
+      <path d="M0 224c99-21 178-1 250 12 117 21 229-24 340-22v66H0Z" fill="#bddfff"/>
+      <ellipse cx="173" cy="237" rx="141" ry="18" fill="#1e5892" opacity=".18"/>
+      <g transform="translate(125 41) rotate(-8 81 91)">
+        <rect x="0" y="5" width="166" height="186" rx="15" fill="url(#ill-board)" stroke="#a9d2f8" stroke-width="3"/>
+        <rect x="13" y="17" width="140" height="161" rx="8" fill="#f5faff"/>
+        <rect x="49" y="0" width="68" height="26" rx="8" fill="#215285" stroke="#769fc8" stroke-width="2"/>
+        <rect x="72" y="-7" width="22" height="14" rx="7" fill="#4377a9"/>
+        <circle cx="83" cy="0" r="3" fill="#c0ddfa"/>
+        <g fill="#90c7f4"><rect x="30" y="84" width="13" height="18" rx="2"/><rect x="57" y="79" width="13" height="23" rx="2"/><rect x="84" y="69" width="13" height="33" rx="2"/><rect x="111" y="58" width="13" height="44" rx="2"/></g>
+        <path d="m36 76 27-19 26 6 28-29" stroke="#245e9c" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <g fill="#56a5e3" stroke="#245e9c" stroke-width="2"><circle cx="36" cy="76" r="4"/><circle cx="63" cy="57" r="4"/><circle cx="89" cy="63" r="4"/><circle cx="117" cy="34" r="4"/></g>
+        <g fill="#326eab"><rect x="27" y="115" width="18" height="17" rx="3"/><rect x="27" y="141" width="18" height="17" rx="3"/></g>
+        <path d="m31 123 4 4 6-8m-10 30 4 4 6-8" stroke="white" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M55 120h61m-61 8h44m-44 18h63m-63 8h39" stroke="#b4cee7" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(34 131)">
+        <rect x="5" y="77" width="146" height="30" rx="10" fill="#204d8d"/><path d="M21 82h129v19H21c-12 0-12-19 0-19Z" fill="#e9f3ff"/>
+        <path d="M29 88h110m-110 6h110" stroke="#c4d8ec" stroke-width="1.3"/>
+        <rect x="15" y="57" width="124" height="24" rx="9" fill="#d69b3c"/><path d="M27 62h111v14H27c-9 0-9-14 0-14Z" fill="#fff4d9"/>
+        <path d="M38 36h77v21q-36 14-77 0Z" fill="#163b6f"/>
+        <path d="m4 32 72-25 73 25-73 23Z" fill="url(#ill-cap)" stroke="#376795" stroke-width="2.5"/>
+        <path d="m78 29 48 12v20" stroke="#eab248" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M126 58c-3 0-5 5-6 14h11c0-9-2-14-5-14Z" fill="#eab248"/>
+      </g>
+      <path d="M0 242c97 9 151 25 247 19 132-9 205-45 343-34v53H0Z" fill="url(#ill-wave)"/>
+      <path d="M0 255c88 16 154 23 246 16 146-12 204-43 344-37v46H0Z" fill="#e8f5ff"/>
+    </svg>`;
     }
 
-    // 2. أيقونات بطاقات المحاور الأربعة (مطابقة للصورة المرفقة)
-    function renderAxisSvgIcon(axisId) {
-      if (axisId === "beneficiaries") {
-        // المستفيدون (أزرق): طلاب ومجتمع مدرسي مع قبعة تخرج
-        return `
-        <svg width="96" height="84" viewBox="0 0 100 86" xmlns="http://www.w3.org/2000/svg">
-          <polygon points="50,4 22,16 50,28 78,16" fill="#1E3A8A" stroke="#FFFFFF" stroke-width="2"/>
-          <path d="M74,18 L74,32" stroke="#F59E0B" stroke-width="2.5"/>
-          <!-- الشخص الأيسر -->
-          <circle cx="24" cy="44" r="10" fill="#1E3A8A" stroke="#FFFFFF" stroke-width="2"/>
-          <path d="M8,76 C8,62 40,62 40,76 Z" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
-          <!-- الشخص الأيمن -->
-          <circle cx="76" cy="44" r="10" fill="#1E3A8A" stroke="#FFFFFF" stroke-width="2"/>
-          <path d="M60,76 C60,62 92,62 92,76 Z" fill="#2563EB" stroke="#FFFFFF" stroke-width="2"/>
-          <!-- الطالب في المنتصف -->
-          <circle cx="50" cy="38" r="13" fill="#172554" stroke="#FFFFFF" stroke-width="2.5"/>
-          <path d="M26,78 C26,58 74,58 74,78 Z" fill="#1E3A8A" stroke="#FFFFFF" stroke-width="2.5"/>
-        </svg>`;
-      }
-      if (axisId === "operations") {
-        // العمليات الداخلية (أخضر): ترسان متداخلان
-        return `
-        <svg width="96" height="84" viewBox="0 0 100 86" xmlns="http://www.w3.org/2000/svg">
-          <g transform="translate(14, 10)" fill="#166534" stroke="#FFFFFF" stroke-width="2">
-            <circle cx="28" cy="28" r="18"/>
-            <circle cx="28" cy="28" r="8" fill="#A7F3D0"/>
-            <rect x="24" y="2" width="8" height="8" rx="2"/>
-            <rect x="24" y="46" width="8" height="8" rx="2"/>
-            <rect x="2" y="24" width="8" height="8" rx="2"/>
-            <rect x="46" y="24" width="8" height="8" rx="2"/>
-          </g>
-          <g transform="translate(52, 36)" fill="#14532D" stroke="#FFFFFF" stroke-width="2">
-            <circle cx="20" cy="20" r="13"/>
-            <circle cx="20" cy="20" r="5" fill="#A7F3D0"/>
-            <rect x="17" y="1" width="6" height="6" rx="1.5"/>
-            <rect x="17" y="33" width="6" height="6" rx="1.5"/>
-            <rect x="1" y="17" width="6" height="6" rx="1.5"/>
-            <rect x="33" y="17" width="6" height="6" rx="1.5"/>
-          </g>
-        </svg>`;
-      }
-      if (axisId === "resources") {
-        // الموارد والإمكانات (برتقالي): مصباح مضيء فوق كتاب مفتوح
-        return `
-        <svg width="96" height="84" viewBox="0 0 100 86" xmlns="http://www.w3.org/2000/svg">
-          <!-- أشعة المصباح -->
-          <line x1="50" y1="4" x2="50" y2="10" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-          <line x1="26" y1="14" x2="31" y2="19" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-          <line x1="74" y1="14" x2="69" y2="19" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
-          <!-- المصباح -->
-          <circle cx="50" cy="28" r="14" fill="#FACC15" stroke="#FFFFFF" stroke-width="2.5"/>
-          <rect x="44" y="41" width="12" height="7" rx="2" fill="#475569" stroke="#FFFFFF" stroke-width="1.5"/>
-          <!-- الكتاب المفتوح -->
-          <path d="M16,54 Q33,48 50,56 Q67,48 84,54 L84,76 Q67,70 50,78 Q33,70 16,76 Z" fill="#FFFFFF" stroke="#9A3412" stroke-width="2.5"/>
-          <line x1="50" y1="56" x2="50" y2="78" stroke="#9A3412" stroke-width="2.5"/>
-        </svg>`;
-      }
-      // التعلم والنمو (بنفسجي): قبعة تخرج مع سهم نمو وأعمدة
-      return `
-      <svg width="96" height="84" viewBox="0 0 100 86" xmlns="http://www.w3.org/2000/svg">
-        <polygon points="44,8 16,20 44,32 72,20" fill="#3B0764" stroke="#FFFFFF" stroke-width="2"/>
-        <path d="M28,26 L28,36 C28,40 60,40 60,36 L60,26" fill="#581C87" stroke="#FFFFFF" stroke-width="1.5"/>
-        <path d="M20,58 Q48,50 78,28" fill="none" stroke="#3B0764" stroke-width="4" stroke-linecap="round"/>
-        <polygon points="82,25 71,26 77,35" fill="#3B0764"/>
-        <rect x="24" y="64" width="12" height="14" rx="2" fill="#6B21A8" stroke="#FFFFFF" stroke-width="1.5"/>
-        <rect x="42" y="56" width="12" height="22" rx="2" fill="#581C87" stroke="#FFFFFF" stroke-width="1.5"/>
-        <rect x="60" y="46" width="12" height="32" rx="2" fill="#3B0764" stroke="#FFFFFF" stroke-width="1.5"/>
-        <rect x="78" y="36" width="12" height="42" rx="2" fill="#2E1065" stroke="#FFFFFF" stroke-width="1.5"/>
-      </svg>`;
+    // يتصل التصميم ببيانات المشروع الحالية دون تغيير معادلات المؤشرات.
+    const designNumbers = new Intl.NumberFormat("ar-LY", { maximumFractionDigits:1, useGrouping:false });
+    const designNumber = (value) => designNumbers.format(value);
+    const designPct = (value) => Number.isFinite(value) ? designNumber(value) + "٪" : "—";
+    const designIcons = { beneficiaries:"people", operations:"settings", resources:"book", learning:"growth" };
+    const designColors = ["#4d9ce7","#62ad7e","#f2ad50","#9879d0"];
+    const officeName = "مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي";
+    const districtName = "مراقبة التربية والتعليم سلوق";
+    function designIcon(name) {
+      return `<svg class="design-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-${name}"/></svg>`;
     }
-
-    // 3. العداد النصف دائري (Semicircular Gauge) بسقف عرض 100%
-    function renderGaugeSvg(percentage, rawValue) {
-      const capped = Math.max(0, Math.min(100, Number(percentage) || 0));
-      // الزاوية من -90 درجة (يسار) إلى +90 درجة (يمين)
-      const angleDeg = -90 + (capped / 100) * 180;
-      const dispText = rawValue !== null && rawValue !== undefined ? `${rawValue}%` : "0%";
-
-      return `
-      <svg viewBox="0 0 220 135" width="100%" height="130" xmlns="http://www.w3.org/2000/svg">
-        <!-- القوس الخلفي المقسم إلى أحمر / أصفر-برتقالي / أخضر كما في الصورة -->
-        <!-- أحمر: من 180° إلى 125° -->
-        <path d="M 25 105 A 85 85 0 0 1 61 35" fill="none" stroke="#EF4444" stroke-width="20" stroke-linecap="butt"/>
-        <!-- أصفر/برتقالي: من 125° إلى 55° -->
-        <path d="M 61 35 A 85 85 0 0 1 159 35" fill="none" stroke="#F59E0B" stroke-width="20" stroke-linecap="butt"/>
-        <!-- أخضر: من 55° إلى 0° -->
-        <path d="M 159 35 A 85 85 0 0 1 195 105" fill="none" stroke="#22C55E" stroke-width="20" stroke-linecap="butt"/>
-
-        <!-- إبرة المؤشر المتحركة -->
-        <g transform="translate(110, 105) rotate(${angleDeg})">
-          <polygon points="-4,0 0,-74 4,0" fill="#1E3A8A"/>
-          <circle cx="0" cy="0" r="10" fill="#1E3A8A" stroke="#FFFFFF" stroke-width="3"/>
-        </g>
-
-        <!-- النسبة المئوية الرقمية -->
-        <text x="110" y="129" text-anchor="middle" font-family="Cairo, sans-serif" font-weight="900" font-size="18" fill="currentColor">${dispText}</text>
-      </svg>`;
-    }
-
-    // 4. مخطط الأعمدة والخط لتطور الأرباع الأربعة (Bar + Line Chart)
-    function renderQuartersBarLineSvg(qValues) {
-      // qValues: [q1, q2, q3, q4]
-      const vals = [1, 2, 3, 4].map((q, idx) => Math.max(0, Math.min(100, Number(qValues[idx]) || 0)));
-      const xs = [38, 86, 134, 182];
-      const baseY = 104;
-      const maxH = 72;
-
-      const barsHtml = vals.map((v, i) => {
-        const h = Math.max(8, (v / 100) * maxH);
-        const y = baseY - h;
-        const labels = ["ر1", "ر2", "ر3", "ر4"];
-        return `
-          <rect x="${xs[i] - 13}" y="${y}" width="26" height="${h}" rx="4" fill="#3B82F6"/>
-          <text x="${xs[i]}" y="122" text-anchor="middle" font-family="Cairo, sans-serif" font-size="11" font-weight="700" fill="currentColor">${labels[i]}</text>
-        `;
-      }).join("");
-
-      const pts = vals.map((v, i) => {
-        const h = Math.max(8, (v / 100) * maxH);
-        return `${xs[i]},${baseY - h - 10}`;
-      }).join(" ");
-
-      const circlesHtml = vals.map((v, i) => {
-        const h = Math.max(8, (v / 100) * maxH);
-        const cy = baseY - h - 10;
-        return `<circle cx="${xs[i]}" cy="${cy}" r="4.5" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="3"/>`;
-      }).join("");
-
-      return `
-      <svg viewBox="0 0 220 135" width="100%" height="130" xmlns="http://www.w3.org/2000/svg">
-        <line x1="16" y1="${baseY}" x2="204" y2="${baseY}" stroke="#CBD5E1" stroke-width="2"/>
-        ${barsHtml}
-        <polyline points="${pts}" fill="none" stroke="#1D4ED8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        ${circlesHtml}
-      </svg>`;
-    }
-
-    // 5. حلقة الدونات لتوزيع المحاور الأربعة (Donut Chart)
-    function renderAxesDonutSvg(axisAverages) {
-      const vals = [
-        Math.max(10, Number(axisAverages.beneficiaries) || 25),
-        Math.max(10, Number(axisAverages.operations) || 25),
-        Math.max(10, Number(axisAverages.resources) || 25),
-        Math.max(10, Number(axisAverages.learning) || 25)
-      ];
-      const colors = ["#3B82F6", "#84CC16", "#F59E0B", "#8B5CF6"];
-      const total = vals.reduce((a, b) => a + b, 0);
-      const r = 42;
-      const c = 2 * Math.PI * r;
-      let offset = 0;
-
-      const segments = vals.map((v, idx) => {
-        const len = (v / total) * c;
-        const seg = `<circle cx="110" cy="65" r="${r}" fill="none" stroke="${colors[idx]}" stroke-width="20" stroke-dasharray="${Math.max(1, len - 3)} ${c}" stroke-dashoffset="${-offset}" transform="rotate(-90 110 65)"/>`;
-        offset += len;
-        return seg;
-      }).join("");
-
-      return `
-      <svg viewBox="0 0 220 135" width="100%" height="130" xmlns="http://www.w3.org/2000/svg">
-        ${segments}
-        <circle cx="110" cy="65" r="26" fill="var(--surface-soft)"/>
-        <text x="110" y="70" text-anchor="middle" font-family="Cairo, sans-serif" font-size="12" font-weight="800" fill="currentColor">4 محاور</text>
-      </svg>`;
-    }
-
-    /**
-     * ============================================================================
-     * [عاشراً] شاشة تسجيل الدخول (للمدارس الـ 23 ولمدير المكتب)
-     * ============================================================================
-     */
-    function renderLoginScreen() {
-      const isSchoolTab = appState.loginRoleTab === "school";
-      const schoolOptions = SCHOOLS_LIST.map((s) =>
-        `<option value="${s.id}" ${appState.selectedLoginSchoolId === s.id ? "selected" : ""}>${s.num}. ${escapeHtml(s.name)}</option>`
-      ).join("");
-
-      return `
-      <div style="max-width:480px;margin:10px auto 30px;">
-        <!-- البانر الترحيبي المصور -->
-        <div class="hero-illustration-card">
-          <div class="hero-svg-wrap">${renderHeroIllustrationSvg()}</div>
-          <div style="padding:16px;text-align:center;background:var(--surface-card);">
-            <h2 style="margin:0 0 4px;font-size:1.25rem;font-weight:900;color:var(--navy-700);">مرحباً بكم في منظومة بطاقة الأداء المتوازن</h2>
-            <p style="margin:0;font-size:0.9rem;color:var(--text-muted);font-weight:600;">مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي – سلوق</p>
-          </div>
+    function renderDesignHero(title, period, actions="", extraClass="") {
+      const titleTag = extraClass ? "h1" : "h2";
+      return `<section class="hero-illustration-card ${extraClass}">
+        <div class="hero-copy">
+          ${period ? `<p>${escapeHtml(period)}</p>` : ""}
+          <${titleTag}>${escapeHtml(title)}</${titleTag}>
+          <p>${officeName}</p>
+          ${extraClass ? `<strong>${districtName}</strong>` : ""}
+          ${actions ? `<div class="design-actions">${actions}</div>` : ""}
         </div>
-
-        <!-- بطاقة تسجيل الدخول -->
-        <div class="bsc-card">
-          <!-- اختيار نوع الحساب: مدرسة أو مدير المكتب -->
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--surface-soft);padding:6px;border-radius:16px;margin-bottom:18px;border:1px solid var(--surface-border);">
-            <button type="button" class="btn ${isSchoolTab ? "btn-primary" : "btn-outline"}" style="min-height:48px;border:none;" onclick="switchLoginRoleTab('school')">
-              🏫 دخول مدرسة
-            </button>
-            <button type="button" class="btn ${!isSchoolTab ? "btn-primary" : "btn-outline"}" style="min-height:48px;border:none;" onclick="switchLoginRoleTab('manager')">
-              🏛️ مدير المكتب
-            </button>
+        <div class="hero-svg-wrap">${renderHeroIllustrationSvg()}</div>
+      </section>`;
+    }
+    function renderDesignAxes(averages, isManager) {
+      return `<section class="axes-grid" aria-label="نتائج المحاور">${AXES_META.map((axis) => {
+        const action = isManager ? "switchTab('reports')" : `switchTab('fill', '${axis.id}')`;
+        return `<button type="button" class="axis-card axis-${axis.colorClass}" onclick="${action}" title="${isManager ? "عرض التقارير" : "عرض مؤشرات المحور"}">
+          <span class="axis-picture">${designIcon(designIcons[axis.id])}</span>
+          <span class="axis-title">${escapeHtml(axis.title)}</span>
+          <strong class="axis-pct">${designPct(averages[axis.id])}</strong>
+        </button>`;
+      }).join("")}</section>`;
+    }
+    function renderDesignGauge(score) {
+      const radius = 73;
+      const point = (fraction) => [110-radius*Math.cos(Math.PI*fraction),97-radius*Math.sin(Math.PI*fraction)];
+      const arc = (from,to) => `M${point(from).join(",")} A ${radius} ${radius} 0 0 1 ${point(to).join(",")}`;
+      const capped = Number.isFinite(score) ? Math.min(100,Math.max(0,score)) : null;
+      const [x,y] = point(capped===null ? 0 : capped/100);
+      return `<article class="chart-box"><h3>المتوسط العام</h3>
+        <svg viewBox="0 0 220 113" aria-hidden="true">
+          ${[[0,.59,"#d45558"],[.60,.79,"#e89235"],[.8,.961,"#f4c84e"],[.97,1,"#42a46b"]].map(([a,b,c]) =>
+            `<path d="${arc(a,b)}" stroke="${c}" stroke-width="15" fill="none"/>`).join("")}
+          ${capped===null ? "" : `<path d="M110 97 L${(110+(x-110)*.83).toFixed(2)} ${(97+(y-97)*.83).toFixed(2)}" stroke="var(--text-main)" stroke-width="4.5" stroke-linecap="round"/>`}
+          <circle cx="110" cy="97" r="6" fill="var(--text-main)"/>
+        </svg>
+        <strong>${designPct(capped)}</strong>
+        ${Number.isFinite(score) && score !== capped ? `<p>النتيجة الفعلية ${designPct(score)}</p>` : ""}
+      </article>`;
+    }
+    function renderDesignTrend(points) {
+      const valid = points.filter(Number.isFinite);
+      const max = Math.max(100,...valid), min = Math.min(0,...valid);
+      const y = (n) => 113-(n-min)/(max-min)*98;
+      const x = (idx) => 44+idx*61;
+      return `<article class="chart-box"><h3>تطوّر الأرباع</h3>
+        <svg viewBox="0 0 272 124" aria-hidden="true">
+          <path d="M17 ${y(0)}h242" stroke="var(--surface-border)" stroke-width="2"/>
+          ${points.map((n,j) => Number.isFinite(n)
+            ? `<rect x="${x(j)-15}" y="${Math.min(y(n),y(0))}" width="30" height="${Math.max(1,Math.abs(y(n)-y(0)))}" rx="4" fill="#79b9f2"/>` : "").join("")}
+          ${points.map((n,j) => j>0 && Number.isFinite(n) && Number.isFinite(points[j-1])
+            ? `<path d="M${x(j-1)} ${y(points[j-1])} L${x(j)} ${y(n)}" stroke="var(--blue)" stroke-width="3"/>` : "").join("")}
+          ${points.map((n,j) => Number.isFinite(n)
+            ? `<circle cx="${x(j)}" cy="${y(n)}" r="5" fill="#286cab" stroke="#c3e3ff" stroke-width="2"/>` : "").join("")}
+        </svg><div class="chart-quarter-values" dir="ltr">${points.map((n,j) =>
+          `<div dir="rtl">ربع ${designNumber(j+1)}<b>${designPct(n)}</b></div>`).join("")}</div>
+      </article>`;
+    }
+    function renderDesignDonut(averages) {
+      const amounts = AXES_META.map((axis) => Math.max(0,averages[axis.id]||0));
+      const total = amounts.reduce((a,b) => a+b,0);
+      let offset = 0;
+      const arcs = amounts.map((value,j) => {
+        if (!total || value<=0) return "";
+        const length = 100*value/total;
+        const circle = `<circle cx="85" cy="65" r="46" pathLength="100" fill="none" stroke="${designColors[j]}" stroke-width="19"
+          stroke-dasharray="${Math.max(0,length-1.15)} 100" stroke-dashoffset="${-offset}" transform="rotate(-90 85 65)"/>`;
+        offset += length;
+        return circle;
+      }).join("");
+      return `<article class="chart-box"><h3>توزيع نتائج المحاور</h3>
+        <svg viewBox="0 0 170 135" aria-hidden="true"><circle cx="85" cy="65" r="46" fill="none" stroke="var(--surface-border)" stroke-width="19"/>${arcs}</svg>
+        <div class="chart-legend">${AXES_META.map((axis,j) =>
+          `<span><i style="--chart-ink:${designColors[j]}"></i>${escapeHtml(axis.title)} ${designPct(averages[axis.id])}</span>`).join("")}</div>
+      </article>`;
+    }
+    function renderDesignCharts(score, quarters, averages) {
+      return `<section class="charts-panel" aria-label="مؤشرات الأداء"><div class="charts-grid">
+        ${renderDesignGauge(score)}${renderDesignTrend(quarters)}${renderDesignDonut(averages)}
+      </div></section>`;
+    }
+    function renderLoginScreen() {
+      const isSchool = appState.loginRoleTab === "school";
+      const schoolOptions = SCHOOLS_LIST.map((school) =>
+        `<option value="${school.id}"${appState.selectedLoginSchoolId===school.id ? " selected" : ""}>${escapeHtml(school.name)}</option>`
+      ).join("");
+      const statusCopy = ({
+        loading:"جارٍ الاتصال بخدمة تسجيل الدخول…",
+        error:"تعذر الاتصال بخدمة تسجيل الدخول. يمكنك إعادة المحاولة أو فتح المعاينة.",
+        missing:"يلزم ربط مشروع Firebase لتسجيل الدخول الفعلي. يمكنك فتح المعاينة."
+      })[appState.firebaseSetupState];
+      return `<div class="login-layout">
+        ${renderDesignHero("بطاقة الأداء المتوازن","","","login-hero")}
+        <section class="bsc-card login-card">
+          <div class="login-heading"><h2>تسجيل الدخول</h2><p>ادخل إلى حساب المدرسة أو مكتب المتابعة.</p></div>
+          <div class="login-segment" aria-label="نوع الحساب">
+            <button type="button" class="btn" aria-pressed="${isSchool}" onclick="switchLoginRoleTab('school')">${designIcon("school")} المدرسة</button>
+            <button type="button" class="btn" aria-pressed="${!isSchool}" onclick="switchLoginRoleTab('manager')">${designIcon("lock")} مدير المكتب</button>
           </div>
-
-          ${isSchoolTab ? `
-            <div style="margin-bottom:14px;">
-              <label for="loginSchoolSelect" style="display:block;font-weight:800;margin-bottom:6px;">1. اختر اسم المدرسة من القائمة (23 مدرسة):</label>
-              <select id="loginSchoolSelect" class="input-std" style="font-weight:800;font-size:1.05rem;" onchange="onLoginSchoolChange(this.value)">
-                ${schoolOptions}
-              </select>
-              <div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px;">
-                الحساب الداخلي المشتق تلقائياً: <strong dir="ltr">${escapeHtml(getSchoolById(appState.selectedLoginSchoolId).email)}</strong>
+          ${statusCopy ? `<div class="login-message" role="status">${statusCopy}</div>` : ""}
+          ${appState.firebaseSetupState==="error" ? `<button type="button" class="btn btn-outline" onclick="location.reload()">${designIcon("wifi")} إعادة المحاولة</button>` : ""}
+          <form class="login-form" onsubmit="handleLoginSubmit();return false;">
+            ${isSchool
+              ? `<label class="login-field" for="loginSchoolSelect">اسم المدرسة
+                  <select class="input-std" id="loginSchoolSelect" onchange="onLoginSchoolChange(this.value)" required>${schoolOptions}</select>
+                </label>`
+              : `<label class="login-field" for="loginManagerEmail">البريد الإلكتروني للمدير
+                  <input id="loginManagerEmail" class="input-std" type="email" dir="ltr" autocomplete="username" placeholder="${DEFAULT_MANAGER_EMAIL}" required>
+                </label>`}
+            <div class="login-field"><label for="loginPasswordInput">كلمة السر</label>
+              <div class="password-row"><input id="loginPasswordInput" class="input-std" type="password" dir="ltr" autocomplete="current-password" required>
+                <button type="button" class="btn btn-outline" onclick="togglePasswordVisibility('loginPasswordInput',this)" aria-pressed="false">${designIcon("eye")} <span>إظهار</span></button>
               </div>
             </div>
-          ` : `
-            <div style="margin-bottom:14px;">
-              <label for="loginManagerEmail" style="display:block;font-weight:800;margin-bottom:6px;">البريد الإلكتروني لمدير المكتب:</label>
-              <input id="loginManagerEmail" type="email" dir="ltr" class="input-std" value="${DEFAULT_MANAGER_EMAIL}" placeholder="manager@bsc-saluq.app" />
-            </div>
-          `}
-
-          <div style="margin-bottom:16px;">
-            <label for="loginPasswordInput" style="display:block;font-weight:800;margin-bottom:6px;">
-              ${isSchoolTab ? "2. اكتب كلمة السر الخاصة بالمدرسة:" : "كلمة السر لمدير المكتب:"}
-            </label>
-            <div style="display:flex;gap:8px;">
-              <input id="loginPasswordInput" type="password" class="input-std" style="flex:1;font-size:1.1rem;font-weight:800;" placeholder="••••••••" onkeydown="if(event.key==='Enter') handleLoginSubmit()" />
-              <button type="button" class="btn btn-outline" style="min-width:54px;padding:0 12px;" onclick="togglePasswordVisibility('loginPasswordInput', this)" title="إظهار أو إخفاء كلمة السر">
-                👁️ إظهار
-              </button>
+            <div id="loginErrorBox" class="privacy-alert" role="alert" style="display:${appState.loginError ? "flex" : "none"};">${escapeHtml(appState.loginError)}</div>
+            <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-block"${appState.isFirebaseConfigured ? "" : " disabled"}>${designIcon("lock")} دخول</button>
+          </form>
+          <div class="login-preview">
+            <p>المعاينة تستخدم بيانات تجريبية مستقلة.</p>
+            <div class="design-actions">
+              <button type="button" class="btn btn-outline" onclick="enterPreviewSession('school')">${designIcon("school")} معاينة المدرسة</button>
+              <button type="button" class="btn btn-outline" onclick="enterPreviewSession('manager')">${designIcon("reports")} معاينة المدير</button>
             </div>
           </div>
-
-          <div id="loginErrorBox" style="display:none;margin-bottom:14px;" class="privacy-alert"></div>
-
-          <button type="button" class="btn btn-primary btn-block" style="font-size:1.1rem;min-height:54px;" onclick="handleLoginSubmit()">
-            🔐 تسجيل الدخول إلى المنظومة
-          </button>
-
-          <!-- قسم المعاينة الفورية (للتجربة المباشرة قبل ربط مشروع Firebase أو أثناء الاختبار) -->
-          <div style="margin-top:18px;padding-top:14px;border-top:1px dashed var(--surface-border);text-align:center;">
-            <p style="margin:0 0 10px;font-size:0.86rem;color:var(--text-muted);font-weight:700;">
-              ${appState.isFirebaseConfigured
-                ? "المنظومة متصلة بمشروع Firebase. يمكنك أيضاً فتح وضع المعاينة التدريبي:"
-                : "💡 وضع المعاينة والتجربة الفورية (يعمل بكامل المزايا قبل وضع مفاتيح Firebase):"}
-            </p>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <button type="button" class="btn btn-outline" style="font-size:0.9rem;min-height:46px;" onclick="enterPreviewSession('school')">
-                🏫 معاينة شاشة المدرسة
-              </button>
-              <button type="button" class="btn btn-outline" style="font-size:0.9rem;min-height:46px;" onclick="enterPreviewSession('manager')">
-                🏛️ معاينة شاشة المدير
-              </button>
-            </div>
-          </div>
-        </div>
+          <button type="button" class="btn btn-outline btn-block" onclick="openHowToUseModal()">${designIcon("help")} كيف أستخدم؟</button>
+        </section>
       </div>`;
+    }
+    function renderSchoolHomeScreen(schoolId) {
+      const school = getSchoolById(schoolId);
+      const quarter = appState.settings.currentQuarter;
+      const year = appState.settings.year;
+      const { report } = getOrCreateSchoolReport(schoolId, year, quarter);
+      const summary = calculateReportSummary(report, quarter);
+      const progress = Math.round(summary.filledCount / summary.totalKpis * 100);
+      const quarters = [1,2,3,4].map((q) => {
+        const entry = appState.reports[getReportDocId(schoolId, year, q)];
+        return entry ? calculateReportSummary(entry,q).rawAverage : null;
+      });
+      const averages = Object.fromEntries(AXES_META.map((axis) => [
+        axis.id,axis.kpis.some((id) => Number.isFinite(summary.kpiScores[id])) ? summary.axisAverages[axis.id] : null
+      ]));
+      const submitted = report.status === "submitted";
+      const label = submitted ? "عرض المؤشرات" : "أكمل التعبئة";
+      return `
+      ${renderDesignHero(school.name,`${QUARTER_NAMES[quarter]} · ${year}`,
+        `<button type="button" class="btn btn-primary" onclick="switchTab('fill','all')">${designIcon(submitted ? "reports" : "edit")} ${label}</button>`)}
+      ${submitted ? "" : getQuarterDeadlineBanner()}
+      <section class="bsc-card" aria-label="تقدم المدرسة">
+        <div class="progress-label"><h3>تقدم التعبئة</h3><strong>${designNumber(summary.filledCount)} من ${designNumber(summary.totalKpis)}</strong></div>
+        <div class="progress-track" role="progressbar" aria-label="المؤشرات المعبأة" aria-valuemin="0" aria-valuemax="${summary.totalKpis}" aria-valuenow="${summary.filledCount}">
+          <div class="progress-fill" style="width:${progress}%;"></div>
+        </div>
+        <div class="section-heading progress-card-actions">
+          <span class="progress-extra">أدلة الإثبات ${designNumber(summary.evidenceCompletedCount)} من ${designNumber(summary.totalKpis)}</span>
+          <span class="score-badge ${submitted ? "score-green" : "score-yellow"}">${submitted ? "معتمدة" : "مسودة"}</span>
+        </div>
+        <button type="button" class="btn btn-outline btn-block" onclick="switchTab('reports')">${designIcon("reports")} المراجعة والتقارير</button>
+      </section>
+      ${renderDesignAxes(averages,false)}
+      ${renderDesignCharts(summary.rawAverage,quarters,averages)}`;
+    }
+    function renderOfficeStatusCards(stats) {
+      const entries = [
+        ["all","إجمالي المدارس",SCHOOLS_LIST.length,"var(--navy-700)"],
+        ["submitted","مسلّمة",stats.submittedCount,"var(--score-green)"],
+        ["draft","مسودات",stats.draftCount,"var(--score-yellow)"],
+        ["not_started","لم تبدأ",stats.notStartedCount,"var(--text-muted)"],
+        ["overdue","بحاجة لمتابعة",stats.overdueCount,"var(--score-red)"]
+      ];
+      return `<section class="office-status-grid" aria-label="تصفية حالات المدارس">${entries.map(([key,label,num,color]) =>
+        `<button type="button" class="office-status-btn" aria-pressed="${appState.managerFilterStatus===key}" style="--stat-color:${color}" onclick="setManagerStatusFilter('${key}')">
+          <span>${label}</span><strong>${designNumber(num)}</strong>
+        </button>`).join("")}</section>`;
     }
 
     window.switchLoginRoleTab = function(role) {
+      if (appState.loginBusy) return;
       appState.loginRoleTab = role;
+      appState.loginError = "";
       appState.loginFailedAttempts = 0;
       renderApp();
     };
 
     window.onLoginSchoolChange = function(schoolId) {
       appState.selectedLoginSchoolId = schoolId;
-      renderApp();
+      renderLoginError("");
     };
 
-    window.togglePasswordVisibility = function(inputId, btnEl) {
-      const inp = document.getElementById(inputId);
-      if (!inp) return;
-      if (inp.type === "password") {
-        inp.type = "text";
-        if (btnEl) btnEl.innerHTML = "🙈 إخفاء";
-      } else {
-        inp.type = "password";
-        if (btnEl) btnEl.innerHTML = "👁️ إظهار";
+    window.togglePasswordVisibility = function(inputId, button) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const shown = input.type === "password";
+      input.type = shown ? "text" : "password";
+      if (button) {
+        button.setAttribute("aria-pressed",String(shown));
+        button.innerHTML = designIcon("eye") + `<span>${shown ? "إخفاء" : "إظهار"}</span>`;
       }
     };
+
+    function renderLoginError(message) {
+      appState.loginError = message || "";
+      const field = document.getElementById("loginErrorBox");
+      if (field) {
+        field.style.display = message ? "flex" : "none";
+        field.textContent = message || "";
+      }
+    }
 
     window.handleLoginSubmit = async function() {
-      const passInp = document.getElementById("loginPasswordInput");
-      const errBox = document.getElementById("loginErrorBox");
-      const password = passInp ? passInp.value.trim() : "";
-
-      if (!password) {
-        if (errBox) {
-          errBox.style.display = "flex";
-          errBox.textContent = "⚠️ يرجى كتابة كلمة السر أولاً.";
-        }
+      if (appState.loginBusy || appState.session) return;
+      const password = document.getElementById("loginPasswordInput")?.value || "";
+      if (!password) { renderLoginError("اكتب كلمة السر."); return; }
+      if (!appState.isFirebaseConfigured || !fbAuth || !fbModules) {
+        renderLoginError("تعذر الاتصال بخدمة الدخول. أعد المحاولة بعد الاتصال بالإنترنت.");
         return;
       }
-
       const isSchool = appState.loginRoleTab === "school";
-      const schoolObj = getSchoolById(appState.selectedLoginSchoolId);
-      const email = isSchool
-        ? schoolObj.email
-        : (document.getElementById("loginManagerEmail")?.value.trim() || DEFAULT_MANAGER_EMAIL);
+      const school = getSchoolById(appState.selectedLoginSchoolId);
+      const email = isSchool ? school.email : document.getElementById("loginManagerEmail")?.value.trim();
+      if (!email) { renderLoginError("اكتب بريد مدير المكتب."); return; }
 
-      if (appState.isFirebaseConfigured && fbAuth && fbModules) {
-        try {
-          const { authMod } = fbModules;
-          const cred = await authMod.signInWithEmailAndPassword(fbAuth, email, password);
+      renderLoginError("");
+      appState.loginBusy = true;
+      const submit = document.getElementById("loginSubmitBtn");
+      if (submit) {
+        submit.disabled = true;
+        submit.textContent = "جارٍ تسجيل الدخول…";
+      }
+      try {
+        const { user } = await fbModules.authMod.signInWithEmailAndPassword(fbAuth,email,password);
+        if (await resolveFirebaseUserSession(user)) {
           appState.loginFailedAttempts = 0;
-          await resolveFirebaseUserSession(cred.user);
-          showToast("تم تسجيل الدخول بنجاح ✓", "success");
-        } catch (err) {
-          appState.loginFailedAttempts++;
-          if (errBox) {
-            errBox.style.display = "flex";
-            if (appState.loginFailedAttempts >= 3) {
-              errBox.innerHTML = `⚠️ تكرر خطأ كلمة السر (${appState.loginFailedAttempts} مرات). تأكد من اختيار المدرسة الصحيحة أو تواصل مع مدير مكتب الخدمة الاجتماعية لإعادة تعيين كلمة السر من لوحة Firebase.`;
-            } else {
-              errBox.textContent = "⚠️ كلمة السر غير صحيحة أو أن الحساب لم يُنشأ بعد في Firebase.";
-            }
-          }
+          showToast("تم تسجيل الدخول بنجاح ✓","success");
+        } else renderLoginError(appState.loginError);
+      } catch (error) {
+        appState.loginFailedAttempts++;
+        const message = error.code === "auth/network-request-failed"
+          ? "تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت."
+          : error.code === "auth/too-many-requests" || appState.loginFailedAttempts >= 3
+          ? "تكررت المحاولات. راجع الحساب وكلمة السر أو تواصل مع المكتب."
+          : "بيانات الدخول غير صحيحة أو الحساب غير مفعّل.";
+        renderLoginError(message);
+      } finally {
+        appState.loginBusy = false;
+        if (submit && !appState.session) {
+          submit.disabled = false;
+          submit.innerHTML = designIcon("lock")+" دخول";
         }
-      } else {
-        // إذا لم يتم وضع مفاتيح Firebase الحقيقية بعد، نوجه المستخدم بوضوح أو ندخله في وضع المعاينة المحلي
-        enterPreviewSession(isSchool ? "school" : "manager");
-        showToast("تم الدخول في الوضع المحلي (يمكنك ربط Firebase من الإعدادات متى شئت)", "success");
       }
     };
 
     window.enterPreviewSession = function(role) {
-      const schoolId = role === "school" ? appState.selectedLoginSchoolId : null;
-      const schoolObj = getSchoolById(appState.selectedLoginSchoolId);
+      if (appState.session || appState.loginBusy) return;
+      if (!["manager","school"].includes(role)) return;
+      stopFirestoreRealtimeListeners();
+      loadPreviewData();
+      const school = getSchoolById(appState.selectedLoginSchoolId);
       appState.session = {
-        uid: role === "manager" ? "preview_manager" : `preview_${schoolId}`,
-        role,
-        schoolId,
-        email: role === "manager" ? DEFAULT_MANAGER_EMAIL : schoolObj.email,
-        mode: "preview"
+        uid:role==="manager" ? "preview_manager" : `preview_${school.id}`,
+        role, schoolId:role==="school" ? school.id : null,
+        email:role==="manager" ? DEFAULT_MANAGER_EMAIL : school.email, mode:"preview"
       };
       appState.activeTab = "home";
+      appState.loginError = "";
       saveLocalState();
       resetInactivityTimer();
-      updateNavHighlight();
       renderApp();
     };
 
     window.performLogout = async function(reasonMsg) {
+      const session = appState.session;
+      if (!session) return;
+      if (session.mode === "firebase") flushPendingEdit();
+      else saveLocalState(null);
       stopFirestoreRealtimeListeners();
       if (inactivityTimer) clearTimeout(inactivityTimer);
       if (inactivityWarnTimer) clearTimeout(inactivityWarnTimer);
-
-      if (appState.isFirebaseConfigured && fbAuth && fbModules) {
-        try {
-          await fbModules.authMod.signOut(fbAuth);
-        } catch (e) {}
-      }
+      closeCustomModal();
+      resetVisibleData();
       appState.session = null;
       appState.activeTab = "home";
-      saveLocalState();
+      appState.loginError = "";
       renderApp();
-      if (reasonMsg) {
-        showToast(reasonMsg, "warning");
-      } else {
-        showToast("تم تسجيل الخروج بنجاح", "success");
+      if (session.mode === "firebase" && fbAuth && fbModules) {
+        try {
+          await fbModules.authMod.signOut(fbAuth);
+        } catch {
+          showToast("تعذر إنهاء جلسة Firebase. أعد فتح الصفحة للتحقق.","warning");
+          return;
+        }
       }
+      showToast(reasonMsg || "تم تسجيل الخروج بنجاح",reasonMsg ? "warning" : "success");
     };
 
     /**
@@ -2824,118 +2294,6 @@
         </div>`;
       }
       return "";
-    }
-
-    // 1. الشاشة الرئيسية للمدرسة
-    function renderSchoolHomeScreen(schoolId) {
-      const school = getSchoolById(schoolId);
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
-      const { report } = getOrCreateSchoolReport(schoolId, y, q);
-      const summary = calculateReportSummary(report, q);
-      const progressPct = Math.round((summary.filledCount / summary.totalKpis) * 100);
-
-      // حساب تطور الأرباع الأربعة للمدرسة لرسم مخطط الأعمدة والخط
-      const qProgression = [1, 2, 3, 4].map((qNum) => {
-        const rId = getReportDocId(schoolId, y, qNum);
-        const rObj = appState.reports[rId];
-        if (!rObj) return qNum === q ? (summary.rawAverage || 0) : 0;
-        const s = calculateReportSummary(rObj, qNum);
-        return s.rawAverage || 0;
-      });
-
-      return `
-      ${getQuarterDeadlineBanner()}
-
-      <!-- البانر المصور الرئيسي (سبورة تقييم + قبعة تخرج + مبنى مدرسة) -->
-      <div class="hero-illustration-card">
-        <div class="hero-svg-wrap">${renderHeroIllustrationSvg()}</div>
-        <div class="hero-overlay-bar">
-          <div>
-            <div style="font-size:0.82rem;color:var(--text-muted);font-weight:700;">المؤسسة التعليمية (المدرسة):</div>
-            <h2 style="margin:0;font-size:1.3rem;font-weight:900;color:var(--navy-700);">${escapeHtml(school.name)}</h2>
-            <div style="font-size:0.88rem;font-weight:700;color:var(--text-muted);">
-              العام الدراسي: <strong>${escapeHtml(y)}</strong> | <strong>${QUARTER_NAMES[q]}</strong>
-            </div>
-          </div>
-
-          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
-            <span class="score-badge ${report.status === "submitted" ? "score-green" : "score-yellow"}">
-              ${report.status === "submitted" ? "✓ معتمد ومُرسل للمكتب" : "📝 مسودة قيد التعبئة"}
-            </span>
-            <span class="score-badge ${summary.scoreMeta.cssClass}">
-              المتوسط العام: ${summary.rawAverage !== null ? summary.rawAverage + "%" : "لم يبدأ"}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- شريط التقدم (مثلاً 6 من 10) وزر "أكمل التعبئة" الكبير -->
-      <div class="bsc-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
-          <div style="font-weight:800;font-size:1.05rem;">
-            📊 تقدم تعبئة المؤشرات: <span style="color:var(--navy-700);">${summary.filledCount} من ${summary.totalKpis}</span> مؤشرات مكتملة
-          </div>
-          <div style="font-weight:800;font-size:0.9rem;color:var(--text-muted);">
-            الأدلة المرفقة: ${summary.evidenceCompletedCount} من 10
-          </div>
-        </div>
-        <div class="progress-track" style="margin-bottom:16px;">
-          <div class="progress-fill" style="width:${progressPct}%;"></div>
-        </div>
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;">
-          <button type="button" class="btn btn-primary" style="font-size:1.1rem;min-height:54px;" onclick="switchTab('fill', 'all')">
-            ✏️ ${report.status === "submitted" ? "استعراض المؤشرات المرسلة" : "أكمل التعبئة الآن"}
-          </button>
-          <button type="button" class="btn btn-success" style="font-size:1.02rem;min-height:54px;" onclick="switchTab('reports')">
-            📤 المراجعة والاعتماد والتصدير
-          </button>
-        </div>
-      </div>
-
-      <!-- البطاقات الأربع الملونة للمحاور (المستفيدون أزرق، العمليات أخضر، الموارد برتقالي، التعلم بنفسجي) -->
-      <div class="axes-grid">
-        ${AXES_META.map((ax) => {
-          const pct = summary.axisAverages[ax.id] || 0;
-          return `
-          <div class="axis-card ${ax.colorClass}" onclick="switchTab('fill', '${ax.id}')" role="button" tabindex="0">
-            <div class="axis-art">
-              ${renderAxisSvgIcon(ax.id)}
-              <svg class="axis-wave" viewBox="0 0 200 24" preserveAspectRatio="none">
-                <path d="M0,16 Q100,0 200,16 L200,24 L0,24 Z" fill="rgba(255,255,255,0.88)"/>
-              </svg>
-            </div>
-            <div class="axis-body">
-              <h3 class="axis-title">${escapeHtml(ax.title)}</h3>
-              <div class="axis-pct" style="color:${ax.hex};">${pct}%</div>
-              <div class="axis-sub">${ax.kpis.length} مؤشرات – اضغط للتعبئة</div>
-            </div>
-          </div>`;
-        }).join("")}
-      </div>
-
-      <!-- لوحة المؤشرات الثلاثية (عداد نصف دائري + مخطط أعمدة وخط + حلقة Donut) -->
-      <div class="charts-panel">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-          <h3 style="margin:0;font-size:1.08rem;font-weight:900;">لوحة مؤشرات الأداء البصرية</h3>
-          <span style="font-size:0.82rem;color:var(--text-muted);font-weight:700;">تُحدث تلقائياً فور إدخال النتائج (سقف العداد 100%)</span>
-        </div>
-        <div class="charts-grid">
-          <div class="chart-box">
-            <h4 class="chart-box-title">مؤشر الإنجاز العام (العداد)</h4>
-            <div class="chart-svg-holder">${renderGaugeSvg(summary.gaugeAverage, summary.rawAverage)}</div>
-          </div>
-          <div class="chart-box">
-            <h4 class="chart-box-title">تطور الأداء عبر الأرباع</h4>
-            <div class="chart-svg-holder">${renderQuartersBarLineSvg(qProgression)}</div>
-          </div>
-          <div class="chart-box">
-            <h4 class="chart-box-title">توازن المحاور الأربعة</h4>
-            <div class="chart-svg-holder">${renderAxesDonutSvg(summary.axisAverages)}</div>
-          </div>
-        </div>
-      </div>`;
     }
 
     // 2. شاشة التعبئة للمدرسة (بطاقة مستقلة لكل مؤشر، لوحة أرقام، أدلة بعلامات ✓، حارس خصوصية)
@@ -3310,13 +2668,31 @@
       if (report.history.length > 15) report.history.length = 15;
     }
 
+    function clearPendingEdit() {
+      clearTimeout(autoSaveDebounceTimer);
+      pendingEdit = null;
+    }
+
+    function flushPendingEdit() {
+      const edit = pendingEdit;
+      clearPendingEdit();
+      if (edit && edit.session === appState.session) {
+        void persistSchoolReport(edit.docId,edit.report,false);
+      }
+    }
+
     function scheduleAutoSave(docId, report) {
       saveLocalState();
-      if (autoSaveDebounceTimer) clearTimeout(autoSaveDebounceTimer);
-      autoSaveDebounceTimer = setTimeout(() => {
-        persistSchoolReport(docId, report, false);
-      }, 650);
+      if (pendingEdit?.docId && pendingEdit.docId !== docId) flushPendingEdit();
+      clearPendingEdit();
+      pendingEdit = { docId,report,session:appState.session };
+      autoSaveDebounceTimer = setTimeout(flushPendingEdit,650);
     }
+
+    window.addEventListener("pagehide",flushPendingEdit);
+    document.addEventListener("visibilitychange",() => {
+      if (document.hidden) flushPendingEdit();
+    });
 
     // 3. شاشة الأهداف الإستراتيجية ودليل الشرح الرسمي (الورقتان الأولى والرابعة من الإكسل)
     function renderGoalsAndGuideScreen() {
@@ -3379,7 +2755,7 @@
         <h3 style="margin:0 0 10px;font-size:1.1rem;font-weight:900;color:var(--navy-700);">
           ⚖️ ضوابط احتساب البطاقة وطريقة الحساب الرسمية (من الدليل الرسمي)
         </h3>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 260px), 1fr));gap:12px;">
           <div style="background:var(--surface-soft);padding:14px;border-radius:14px;border:1px solid var(--surface-border);">
             <h4 style="margin:0 0 6px;color:var(--navy-700);">1. عدم اشتراط مخصص مالي</h4>
             <p style="margin:0;font-size:0.9rem;">
@@ -3431,7 +2807,7 @@
         </div>
 
         <!-- بطاقات الملخص الرقمي السريع -->
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(175px, 1fr));gap:12px;margin-bottom:16px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 175px), 1fr));gap:12px;margin-bottom:16px;">
           <div style="background:var(--surface-soft);padding:14px;border-radius:16px;text-align:center;border:1px solid var(--surface-border);">
             <div style="font-size:0.84rem;color:var(--text-muted);font-weight:700;">المؤشرات المعبأة</div>
             <div style="font-size:1.55rem;font-weight:900;color:var(--navy-700);">${summary.filledCount} / 10</div>
@@ -3465,7 +2841,7 @@
         `}
 
         <!-- أزرار التصدير والإرسال عبر واتساب والطباعة PDF -->
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr));gap:10px;">
           <button type="button" class="btn btn-primary" onclick="exportExcelWorkbook('${schoolId}')">
             📊 تصدير ملف Excel الرسمي (.xlsx)
           </button>
@@ -3484,7 +2860,7 @@
           🏛️ نتيجة مراجعة وتدقيق مكتب الخدمة الاجتماعية والصحة المدرسية
         </h3>
         ${review ? `
-          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:10px;background:var(--surface-soft);padding:14px;border-radius:14px;border:1px solid var(--surface-border);">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 210px), 1fr));gap:10px;background:var(--surface-soft);padding:14px;border-radius:14px;border:1px solid var(--surface-border);">
             <div><strong>حالة اكتمال البيانات:</strong> ${escapeHtml(review.dataCompleteness || "قيد المراجعة")}</div>
             <div><strong>حالة أدلة الإثبات:</strong> ${escapeHtml(review.evidenceStatus || "قيد المراجعة")}</div>
             <div><strong>موعد الإغلاق والمتابعة:</strong> ${escapeHtml(review.closingDate || "غير محدد")}</div>
@@ -3603,17 +2979,30 @@
     };
 
     window.executeSubmitReportToOffice = async function(schoolId) {
+      const session = appState.session;
+      if (!session || session.role !== "school" || session.schoolId !== schoolId) return;
       closeCustomModal();
       const q = appState.settings.currentQuarter;
       const y = appState.settings.year;
-      const { docId, report } = getOrCreateSchoolReport(schoolId, y, q);
+      const { docId, report } = getOrCreateSchoolReport(schoolId,y,q);
+      if (report.status === "submitted") return;
+      flushPendingEdit();
 
+      const previous = { status:report.status,updatedAt:report.updatedAt,history:[...(report.history || [])] };
       report.status = "submitted";
       report.updatedAt = new Date().toISOString();
-      recordReportHistory(report, "اعتماد البطاقة وإرسالها رسمياً إلى المكتب");
-
-      await persistSchoolReport(docId, report, true);
-      showToast("تم اعتماد البطاقة وإرسالها إلى المكتب بنجاح ✓", "success");
+      recordReportHistory(report,session.mode === "preview" ? "اعتماد للتجربة" : "اعتماد البطاقة وإرسالها إلى المكتب");
+      const write = persistSchoolReport(docId,report,true);
+      renderApp();
+      if (session.mode === "firebase" && !navigator.onLine) showToast("حُفظ الاعتماد على هذا الجهاز بانتظار الاتصال.","warning");
+      const accepted = await write;
+      if (appState.session !== session) return;
+      if (accepted) {
+        showToast(session.mode === "preview" ? "تم الاعتماد في بيانات المعاينة." : "تم اعتماد البطاقة وإرسالها إلى المكتب ✓","success");
+      } else {
+        if (appState.reports[docId] === report) Object.assign(report,previous);
+        showToast("تعذر اعتماد البطاقة. تحقق من الاتصال وحاول مجدداً.","error");
+      }
       renderApp();
     };
 
@@ -3731,12 +3120,14 @@
       const y = appState.settings.year;
       const stats = computeOfficeWideAnalytics(q);
 
-      // تطور الأرباع الأربعة على مستوى المراقبة
-      const qOfficeProgression = [1, 2, 3, 4].map((qNum) => {
-        if (qNum === q) return stats.officeAverage;
-        const st = computeOfficeWideAnalytics(qNum);
-        return st.officeAverage;
+      const qOfficeProgression = [1,2,3,4].map((quarter) => {
+        const data = quarter === q ? stats : computeOfficeWideAnalytics(quarter);
+        return data.schoolRows.some((entry) => Number.isFinite(entry.summary.rawAverage)) ? data.officeAverage : null;
       });
+      const averages = Object.fromEntries(AXES_META.map((axis) => [
+        axis.id,stats.kpiAverages.some((entry) => axis.kpis.includes(entry.kpi.id) && Number.isFinite(entry.avg))
+          ? stats.officeAxisAverages[axis.id] : null
+      ]));
 
       // فلترة وترتيب المدارس الـ 23
       let rows = stats.schoolRows.filter((r) => {
@@ -3761,95 +3152,16 @@
       });
 
       return `
-      <!-- البانر الرئيسي لمدير المكتب -->
-      <div class="hero-illustration-card">
-        <div class="hero-svg-wrap">${renderHeroIllustrationSvg()}</div>
-        <div class="hero-overlay-bar">
-          <div>
-            <span style="font-size:0.8rem;font-weight:800;color:var(--navy-600);">لوحة القيادة المركزية اللحظية (23 مؤسسة تعليمية)</span>
-            <h2 style="margin:0;font-size:1.25rem;font-weight:900;color:var(--navy-700);">
-              مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي – سلوق
-            </h2>
-            <div style="font-size:0.88rem;color:var(--text-muted);font-weight:700;">
-              العام الدراسي: <strong>${escapeHtml(y)}</strong> | الربع النشط: <strong>${QUARTER_NAMES[q]}</strong>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" style="min-height:46px;" onclick="exportExcelWorkbook('ALL')">
-              📊 تصدير إكسل المراقبة كاملاً (.xlsx)
-            </button>
-            <button type="button" class="btn btn-success" style="min-height:46px;" onclick="switchTab('fill')">
-              📋 جدول مراجعة المكتب (23 مدرسة)
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- بطاقات الإحصاء الفوري للمدارس الـ 23 -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:12px;margin-bottom:18px;">
-        <div class="bsc-card" style="margin:0;text-align:center;cursor:pointer;border-bottom:4px solid var(--navy-700);" onclick="setManagerStatusFilter('all')">
-          <div style="font-size:0.82rem;color:var(--text-muted);font-weight:700;">إجمالي المدارس</div>
-          <div style="font-size:1.65rem;font-weight:900;color:var(--navy-700);">23</div>
-        </div>
-        <div class="bsc-card" style="margin:0;text-align:center;cursor:pointer;border-bottom:4px solid var(--score-green);" onclick="setManagerStatusFilter('submitted')">
-          <div style="font-size:0.82rem;color:var(--text-muted);font-weight:700;">مسلّمة ومعتمدة</div>
-          <div style="font-size:1.65rem;font-weight:900;color:var(--score-green);">${stats.submittedCount}</div>
-        </div>
-        <div class="bsc-card" style="margin:0;text-align:center;cursor:pointer;border-bottom:4px solid var(--score-yellow);" onclick="setManagerStatusFilter('draft')">
-          <div style="font-size:0.82rem;color:var(--text-muted);font-weight:700;">مسودة قيد التعبئة</div>
-          <div style="font-size:1.65rem;font-weight:900;color:var(--score-yellow);">${stats.draftCount}</div>
-        </div>
-        <div class="bsc-card" style="margin:0;text-align:center;cursor:pointer;border-bottom:4px solid var(--text-light);" onclick="setManagerStatusFilter('not_started')">
-          <div style="font-size:0.82rem;color:var(--text-muted);font-weight:700;">لم تبدأ بعد</div>
-          <div style="font-size:1.65rem;font-weight:900;color:var(--text-muted);">${stats.notStartedCount}</div>
-        </div>
-        <div class="bsc-card" style="margin:0;text-align:center;cursor:pointer;border-bottom:4px solid var(--score-red);" onclick="setManagerStatusFilter('overdue')">
-          <div style="font-size:0.82rem;color:var(--text-muted);font-weight:700;">بحاجة لمتابعة / متأخرة</div>
-          <div style="font-size:1.65rem;font-weight:900;color:var(--score-red);">${stats.overdueCount}</div>
-        </div>
-      </div>
-
-      <!-- البطاقات الأربع للمحاور على مستوى المراقبة -->
-      <div class="axes-grid">
-        ${AXES_META.map((ax) => {
-          const pct = stats.officeAxisAverages[ax.id] || 0;
-          return `
-          <div class="axis-card ${ax.colorClass}" onclick="switchTab('reports')">
-            <div class="axis-art">
-              ${renderAxisSvgIcon(ax.id)}
-              <svg class="axis-wave" viewBox="0 0 200 24" preserveAspectRatio="none">
-                <path d="M0,16 Q100,0 200,16 L200,24 L0,24 Z" fill="rgba(255,255,255,0.88)"/>
-              </svg>
-            </div>
-            <div class="axis-body">
-              <h3 class="axis-title">${escapeHtml(ax.title)}</h3>
-              <div class="axis-pct" style="color:${ax.hex};">${pct}%</div>
-              <div class="axis-sub">متوسط مدارس المراقبة</div>
-            </div>
-          </div>`;
-        }).join("")}
-      </div>
-
-      <!-- لوحة المؤشرات الثلاثية للمراقبة -->
-      <div class="charts-panel">
-        <div class="charts-grid">
-          <div class="chart-box">
-            <h4 class="chart-box-title">متوسط إنجاز المراقبة العام</h4>
-            <div class="chart-svg-holder">${renderGaugeSvg(stats.officeGauge, stats.officeAverage)}</div>
-          </div>
-          <div class="chart-box">
-            <h4 class="chart-box-title">مقارنة تطور الأرباع بالمراقبة</h4>
-            <div class="chart-svg-holder">${renderQuartersBarLineSvg(qOfficeProgression)}</div>
-          </div>
-          <div class="chart-box">
-            <h4 class="chart-box-title">توزيع أداء المحاور</h4>
-            <div class="chart-svg-holder">${renderAxesDonutSvg(stats.officeAxisAverages)}</div>
-          </div>
-        </div>
-      </div>
+      ${renderDesignHero(districtName,`${QUARTER_NAMES[q]} · ${y}`,`
+        <button type="button" class="btn btn-primary" onclick="switchTab('fill')">${designIcon("fill")} مراجعة المكتب</button>
+        <button type="button" class="btn btn-outline" onclick="exportExcelWorkbook('ALL')">${designIcon("download")} تصدير Excel</button>
+      `)}
+      ${renderOfficeStatusCards(stats)}
+      ${renderDesignAxes(averages,true)}
+      ${renderDesignCharts(qOfficeProgression[q-1],qOfficeProgression,averages)}
 
       <!-- أفضل وأضعف مؤشر على مستوى المراقبة -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:14px;margin-bottom:18px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 280px), 1fr));gap:14px;margin-bottom:18px;">
         <div class="bsc-card" style="margin:0;border-right:6px solid var(--score-green);">
           <div style="font-size:0.82rem;font-weight:800;color:var(--score-green);">🏆 أفضل مؤشر أداء على مستوى المراقبة</div>
           <div style="font-size:1.05rem;font-weight:900;margin:4px 0;">
@@ -3886,7 +3198,7 @@
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));gap:12px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr));gap:12px;">
           ${rows.map((r) => {
             const avg = r.summary.rawAverage;
             const meta = r.summary.scoreMeta;
@@ -3959,14 +3271,22 @@
 
     // إعادة فتح تقرير مدرسة معتمد ليتمكن مدير المدرسة من تعديله
     window.reopenSchoolReport = async function(schoolId) {
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
-      const { docId, report } = getOrCreateSchoolReport(schoolId, y, q);
+      const session = appState.session;
+      if (session?.role !== "manager") return;
+      const { docId,report } = getOrCreateSchoolReport(schoolId);
+      if (report.status !== "submitted") return;
+      const previous = { status:report.status,updatedAt:report.updatedAt,history:[...(report.history || [])] };
       report.status = "draft";
       report.updatedAt = new Date().toISOString();
-      recordReportHistory(report, "إعادة فتح التقرير للتعديل بواسطة مدير المكتب");
-      await persistSchoolReport(docId, report, true);
-      showToast(`تم إعادة فتح تقرير مدرسة (${getSchoolById(schoolId).name}) للتعديل ✓`, "success");
+      recordReportHistory(report,"إعادة فتح التقرير للتعديل بواسطة مدير المكتب");
+      const accepted = await persistSchoolReport(docId,report,false);
+      if (appState.session !== session) return;
+      if (accepted) {
+        showToast(`أُعيد فتح تقرير ${getSchoolById(schoolId).name} للتعديل.`,"success");
+      } else {
+        if (appState.reports[docId] === report) Object.assign(report,previous);
+        showToast("تعذرت إعادة فتح التقرير. تحقق من الاتصال وحاول مجدداً.","error");
+      }
       renderApp();
     };
 
@@ -4198,7 +3518,7 @@
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;margin-bottom:16px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr));gap:10px;margin-bottom:16px;">
           <button type="button" class="btn btn-primary" onclick="exportExcelWorkbook('ALL')">
             📥 تصدير ملف المراقبة الكامل (.xlsx)
           </button>
@@ -4301,7 +3621,7 @@
         <h3 style="margin:0 0 10px;font-size:1.08rem;font-weight:900;color:var(--navy-700);">
           👁️ إعدادات القراءة وتجربة المستخدم (ملائمة لكبار السن)
         </h3>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:10px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 220px), 1fr));gap:10px;">
           <button type="button" class="btn btn-outline" onclick="cycleFontSize()">
             🔠 تغيير حجم الخط (3 مستويات)
           </button>
@@ -4322,7 +3642,7 @@
         <p style="margin:0 0 12px;font-size:0.88rem;color:var(--text-muted);font-weight:600;">
           تستطيع المدرسة تغيير كلمة سرها بنفسها في أي وقت. (لا تقل عن 8 خانات).
         </p>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:10px;margin-bottom:12px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 210px), 1fr));gap:10px;margin-bottom:12px;">
           <div>
             <label style="font-weight:700;font-size:0.86rem;display:block;margin-bottom:4px;">كلمة السر الجديدة:</label>
             <input id="newPassInput1" type="password" class="input-std" placeholder="8 خانات أو أكثر" />
@@ -4348,7 +3668,7 @@
         <h3 style="margin:0 0 12px;font-size:1.12rem;font-weight:900;color:var(--navy-700);">
           ⚙️ إعدادات المكتب المركزية (الربع الدراسي ورقم واتساب المكتب/الوزارة)
         </h3>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:12px;margin-bottom:14px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 210px), 1fr));gap:12px;margin-bottom:14px;">
           <div>
             <label style="font-weight:800;font-size:0.88rem;display:block;margin-bottom:4px;">العام الدراسي:</label>
             <input id="setYearInput" type="text" class="input-std" value="${escapeHtml(s.year)}" placeholder="2026/2027" />
@@ -4485,7 +3805,7 @@
         return;
       }
 
-      if (appState.isFirebaseConfigured && fbAuth && fbAuth.currentUser && fbModules) {
+      if (appState.session?.mode === "firebase" && appState.isFirebaseConfigured && fbAuth && fbAuth.currentUser && fbModules) {
         try {
           await fbModules.authMod.updatePassword(fbAuth.currentUser, p1);
           showToast("تم تغيير كلمة السر في Firebase بنجاح ✓", "success");
@@ -4495,7 +3815,7 @@
           showToast("يتطلب تغيير كلمة السر تسجيل خروج ثم دخول حديث للحساب أولاً", "warning");
         }
       } else {
-        showToast("تم التحقق من كلمة السر الجديدة (سيتم تطبيقها في Firebase فور ربط المشروع)", "success");
+        showToast("تبديل كلمة السر متاح بعد تسجيل الدخول بحساب فعلي.", "success");
         document.getElementById("newPassInput1").value = "";
         document.getElementById("newPassInput2").value = "";
       }
@@ -4559,15 +3879,16 @@
 
     // إنشاء الـ 23 حساباً باستخدام نسخة Firebase ثانوية (Secondary App) حتى لا يُسجل خروج المدير
     window.generateAll23SchoolAccounts = async function() {
+      if (appState.session?.role !== "manager") return;
       const results = [];
       let secondaryApp = null;
       let secondaryAuth = null;
 
-      if (appState.isFirebaseConfigured && fbModules && fbDb) {
+      if (appState.session.mode === "firebase" && appState.isFirebaseConfigured && fbModules && fbDb) {
         try {
           const { appMod, authMod, fsMod } = fbModules;
-          secondaryApp = appMod.initializeApp(FIREBASE_CONFIG, "SecondarySchoolCreator_" + Date.now());
-          secondaryAuth = authMod.getAuth(secondaryApp);
+          secondaryApp = appMod.initializeApp(fbApp.options, "SecondarySchoolCreator_" + Date.now());
+          secondaryAuth = authMod.initializeAuth(secondaryApp,{ persistence:authMod.inMemoryPersistence });
 
           for (const school of SCHOOLS_LIST) {
             const password = generateRandom8CharPassword();
@@ -5639,15 +4960,18 @@
       const bottomNav = document.getElementById("bottomNavBar");
       if (!mainEl) return;
 
+      const signedIn = Boolean(appState.session);
+      document.getElementById("topHeader").hidden = !signedIn;
+      document.getElementById("syncRegion").hidden = !signedIn;
+      if (bottomNav) bottomNav.hidden = !signedIn;
+      mainEl.classList.toggle("login-page",!signedIn);
       updateNavHighlight();
-
-      if (!appState.session) {
-        if (bottomNav) bottomNav.style.display = "none";
+      if (!signedIn) {
         mainEl.innerHTML = renderLoginScreen();
         return;
       }
 
-      if (bottomNav) bottomNav.style.display = "grid";
+      updateSyncIndicator(appState.syncStatus);
       const isManager = appState.session.role === "manager";
       const schoolId = appState.session.schoolId || "s01";
 
@@ -5655,8 +4979,8 @@
       const subTitleEl = document.getElementById("headerSubTitle");
       if (subTitleEl) {
         subTitleEl.textContent = isManager
-          ? `لوحة مدير المكتب — ${QUARTER_NAMES[appState.settings.currentQuarter]} (${appState.settings.year})`
-          : `مدرسة ${getSchoolById(schoolId).name} — ${QUARTER_NAMES[appState.settings.currentQuarter]}`;
+          ? "مدير المكتب"
+          : getSchoolById(schoolId).name;
       }
 
       if (appState.activeTab === "home") {
@@ -5702,8 +5026,8 @@
         if (splash) splash.classList.add("hidden");
       }, 650);
 
-      // تهيئة Firebase إن وُجدت الإعدادات
-      await initFirebaseIfConfigured();
+      // يبدأ تنزيل أصول التثبيت بالتوازي مع بدء اتصال Firebase.
+      const firebaseReady = initFirebaseIfConfigured();
 
       // تسجيل Service Worker (sw.js) لتعمل المنظومة بلا إنترنت وكتطبيق PWA على الهاتف
       if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
@@ -5713,6 +5037,7 @@
           // في بيئات المعاينة المعزولة قد يتعذر تسجيل SW، وتستمر المنظومة بالعمل بكامل كفاءتها
         }
       }
+      await firebaseReady;
     });
   </script>
 </body>
