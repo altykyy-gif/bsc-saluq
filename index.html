@@ -491,7 +491,7 @@ img { max-width:100%; }
       background: var(--surface-soft);
     }
 
-    /* بطاقات كلمات السر القابلة للطباعة للمدارس الـ 23 */
+    /* بطاقات رموز الدخول القابلة للطباعة للمدارس الـ 23 */
     .credentials-print-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
@@ -561,6 +561,10 @@ img { max-width:100%; }
 }
 @media print { .status-wrap { display:none !important; } }
 
+    .period-picker { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .period-picker label { display:grid; gap:4px; font-weight:800; min-width:0; }
+    .period-picker select { font-weight:800; }
+    .field-hint { margin:4px 0 0; font-size:.82rem; color:var(--text-muted); }
   </style>
 </head>
 <body>
@@ -658,9 +662,8 @@ img { max-width:100%; }
      * ملاحظة للمسؤول:
      * ضع بيانات مشروعك من لوحة تحكم Firebase (Project Settings -> Your Apps -> Web App)
      * داخل المتغير FIREBASE_CONFIG أدناه.
-     * - لا توضع أي كلمة سر داخل هذا الملف نهائياً؛ جميع كلمات السر تدار مشفرة لدى Firebase Auth.
-     * - إذا لم تضع بيانات Firebase بعد، تعمل المنظومة تلقائياً بوضع "التخزين المحلي والمعاينة"
-     *   حتى تتمكن من تجربة شاشات المدرسة وشاشات مدير المكتب وتصدير الإكسل فوراً.
+     * - رموز الدخول الفعلية تُسلّم للحسابات بصورة خاصة وتدير Firebase Auth التحقق منها.
+     * - عند غياب الربط، يمكن معاينة المنظومة ببيانات محلية مستقلة على الجهاز.
      */
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyD0hpYp7bzIpcSR2KobFpk0yv_B6reaxZI",
@@ -672,9 +675,10 @@ img { max-width:100%; }
       measurementId: "G-HC6HVGF8FT"
     };
 
-    // النطاق الداخلي الموحد لاشتقاق البريد الإلكتروني لكل مدرسة (s01@bsc-saluq.app .. s23@bsc-saluq.app)
-    const SCHOOL_EMAIL_DOMAIN = "bsc-saluq.app";
-    const DEFAULT_MANAGER_EMAIL = "manager@bsc-saluq.app";
+    // معرّفات داخلية للمصادقة. يستخدم الأشخاص الرمز الكامل فقط.
+    const AUTH_ALIAS_DOMAIN = "bsc-saluq.app";
+    const OFFICE_CODE_PREFIX = "MGR";
+    const PREVIEW_CODE_SECRET = "DEMO";
 
     /**
      * ============================================================================
@@ -684,29 +688,29 @@ img { max-width:100%; }
 
     // قائمة المدارس الـ 23 المعتمدة في مراقبة التربية والتعليم سلوق
     const SCHOOLS_LIST = [
-      { id: "s01", num: 1,  name: "ابراهيم الجراري",     email: "s01@bsc-saluq.app", active: true },
-      { id: "s02", num: 2,  name: "ابناء البادية",       email: "s02@bsc-saluq.app", active: true },
-      { id: "s03", num: 3,  name: "السيدة حفصة",         email: "s03@bsc-saluq.app", active: true },
-      { id: "s04", num: 4,  name: "الشهيد عوض العبار",   email: "s04@bsc-saluq.app", active: true },
-      { id: "s05", num: 5,  name: "الطيلمون",            email: "s05@bsc-saluq.app", active: true },
-      { id: "s06", num: 6,  name: "المرحوم محسن بورقعة", email: "s06@bsc-saluq.app", active: true },
-      { id: "s07", num: 7,  name: "النور",               email: "s07@bsc-saluq.app", active: true },
-      { id: "s08", num: 8,  name: "روضة الامانة",        email: "s08@bsc-saluq.app", active: true },
-      { id: "s09", num: 9,  name: "روضة الزهور",         email: "s09@bsc-saluq.app", active: true },
-      { id: "s10", num: 10, name: "روضة الوفاء",         email: "s10@bsc-saluq.app", active: true },
-      { id: "s11", num: 11, name: "روضة اليراع",         email: "s11@bsc-saluq.app", active: true },
-      { id: "s12", num: 12, name: "روضة ربيع الطفولة",   email: "s12@bsc-saluq.app", active: true },
-      { id: "s13", num: 13, name: "سلوق الابتدائية",     email: "s13@bsc-saluq.app", active: true },
-      { id: "s14", num: 14, name: "سلوق الجديدة",        email: "s14@bsc-saluq.app", active: true },
-      { id: "s15", num: 15, name: "شعاع الحرية",         email: "s15@bsc-saluq.app", active: true },
-      { id: "s16", num: 16, name: "شهداء السلك",         email: "s16@bsc-saluq.app", active: true },
-      { id: "s17", num: 17, name: "شهداء سلوق",          email: "s17@bsc-saluq.app", active: true },
-      { id: "s18", num: 18, name: "شيخ الشهداء",         email: "s18@bsc-saluq.app", active: true },
-      { id: "s19", num: 19, name: "عبدالرحمن الغافقي",   email: "s19@bsc-saluq.app", active: true },
-      { id: "s20", num: 20, name: "عقبة بن نافع",        email: "s20@bsc-saluq.app", active: true },
-      { id: "s21", num: 21, name: "نور الرحمن",          email: "s21@bsc-saluq.app", active: true },
-      { id: "s22", num: 22, name: "وادي الباب",          email: "s22@bsc-saluq.app", active: true },
-      { id: "s23", num: 23, name: "السيدة عائشة",        email: "s23@bsc-saluq.app", active: true }
+      { id: "s01", num: 1,  name: "ابراهيم الجراري", active: true },
+      { id: "s02", num: 2,  name: "ابناء البادية", active: true },
+      { id: "s03", num: 3,  name: "السيدة حفصة", active: true },
+      { id: "s04", num: 4,  name: "الشهيد عوض العبار", active: true },
+      { id: "s05", num: 5,  name: "الطيلمون", active: true },
+      { id: "s06", num: 6,  name: "المرحوم محسن بورقعة", active: true },
+      { id: "s07", num: 7,  name: "النور", active: true },
+      { id: "s08", num: 8,  name: "روضة الامانة", active: true },
+      { id: "s09", num: 9,  name: "روضة الزهور", active: true },
+      { id: "s10", num: 10, name: "روضة الوفاء", active: true },
+      { id: "s11", num: 11, name: "روضة اليراع", active: true },
+      { id: "s12", num: 12, name: "روضة ربيع الطفولة", active: true },
+      { id: "s13", num: 13, name: "سلوق الابتدائية", active: true },
+      { id: "s14", num: 14, name: "سلوق الجديدة", active: true },
+      { id: "s15", num: 15, name: "شعاع الحرية", active: true },
+      { id: "s16", num: 16, name: "شهداء السلك", active: true },
+      { id: "s17", num: 17, name: "شهداء سلوق", active: true },
+      { id: "s18", num: 18, name: "شيخ الشهداء", active: true },
+      { id: "s19", num: 19, name: "عبدالرحمن الغافقي", active: true },
+      { id: "s20", num: 20, name: "عقبة بن نافع", active: true },
+      { id: "s21", num: 21, name: "نور الرحمن", active: true },
+      { id: "s22", num: 22, name: "وادي الباب", active: true },
+      { id: "s23", num: 23, name: "السيدة عائشة", active: true }
     ];
 
     // المحاور الأربعة وألوانها الرسمية
@@ -1036,7 +1040,9 @@ img { max-width:100%; }
      * [ثالثاً] حالة التطبيق العامة (State Management) والتخزين المحلي الرديف
      * ============================================================================
      */
-    const PREVIEW_STORAGE_KEY = "bsc_saluq_preview_state_v2";
+    const DEFAULT_ACADEMIC_YEAR = "2025/2026";
+    const FRESH_YEAR_REPORT_SUFFIX = "_restart";
+    const PREVIEW_STORAGE_KEY = "bsc_saluq_preview_state_v3";
     const INACTIVITY_LIMIT_MS = 10 * 60 * 1000; // 10 دقائق خمول للتسجيل التلقائي للخروج
     const INACTIVITY_WARN_MS  = 9.5 * 60 * 1000; // تنبيه قبل 30 ثانية من الخروج
 
@@ -1049,15 +1055,14 @@ img { max-width:100%; }
       syncStatus: navigator.onLine ? "online" : "offline", // online | offline | synced
 
       // جلسة المستخدم الحالية
-      session: null, // { uid, role: 'manager'|'school', schoolId: 's01', email, mode: 'firebase'|'preview' }
+      session: null, // { uid, role: 'manager'|'school', schoolId: 's01', mode: 'firebase'|'preview' }
 
       // التبويب النشط في الشريط السفلي (home | fill | goals | reports | settings)
       activeTab: "home",
 
-      // تبويب شاشة الدخول (school | manager)
-      loginRoleTab: "school",
-      selectedLoginSchoolId: "s01",
+      previewLogin: false,
       loginFailedAttempts: 0,
+      issuingCodes: false,
 
       // فلتر المحور في شاشة التعبئة للمدرسة (all | beneficiaries | operations | resources | learning | incomplete)
       kpiAxisFilter: "all",
@@ -1071,6 +1076,11 @@ img { max-width:100%; }
 
       // الإعدادات المركزية للمراقبة (settings/main)
       settings: initialSettings(),
+      selectedPeriod: null,
+      receivedSettings: false,
+      receivedReports: false,
+      receivedReviews: false,
+      dataLoadError: false,
 
       // تقارير المدارس: مفتاحها {schoolId}_{yearSafe}_Q{quarter}
       reports: {},
@@ -1078,7 +1088,7 @@ img { max-width:100%; }
       // مراجعات وتدقيق المكتب: مفتاحها {schoolId}_{yearSafe}_Q{quarter}
       reviews: {},
 
-      // بطاقات كلمات السر المولدة حديثاً (لعرضها للطباعة في جلسة المدير فقط ولا تخزن في الكود)
+      // بطاقات رموز الدخول الصادرة حديثًا (لعرضها للطباعة في جلسة المدير فقط ولا تخزن في الكود)
       generatedCredentials: []
     };
 
@@ -1123,16 +1133,22 @@ img { max-width:100%; }
     // المعاينة لها نسختها وحدها. Firebase يدير البيانات الفعلية والكتابات المؤجلة.
     function initialSettings() {
       return {
-        whatsappNumber:"218910000000", currentQuarter:1, year:"2026/2027",
-        quarterEndDate:"2026-12-15", targets:initDefaultTargets()
+        whatsappNumber:"218910000000", currentQuarter:1, year:DEFAULT_ACADEMIC_YEAR,
+        academicYears:[DEFAULT_ACADEMIC_YEAR], quarterEndDate:"", targets:initDefaultTargets()
       };
     }
 
     function resetVisibleData() {
       appState.settings = initialSettings();
+      appState.selectedPeriod = null;
+      appState.receivedSettings = false;
+      appState.receivedReports = false;
+      appState.receivedReviews = false;
+      appState.dataLoadError = false;
       appState.reports = {};
       appState.reviews = {};
       appState.generatedCredentials = [];
+      appState.issuingCodes = false;
       const printArea = document.getElementById("printableReportArea");
       if (printArea) printArea.replaceChildren();
       document.getElementById("customModalCard")?.replaceChildren();
@@ -1141,13 +1157,8 @@ img { max-width:100%; }
     function loadPreviewData() {
       resetVisibleData();
       const saved = safeStorageGet(PREVIEW_STORAGE_KEY);
-      if (!saved || typeof saved !== "object") {
-        seedInitialSampleData();
-        return;
-      }
-      if (saved.settings) {
-        appState.settings = { ...appState.settings, ...saved.settings, targets: saved.settings.targets || initDefaultTargets() };
-      }
+      if (!saved || typeof saved !== "object") return;
+      appState.settings = readSettings(saved.settings);
       appState.reports = saved.reports || {};
       appState.reviews = saved.reviews || {};
     }
@@ -1159,6 +1170,7 @@ img { max-width:100%; }
       if (storedSession.role === "school" && !SCHOOLS_LIST.some((school) => school.id === storedSession.schoolId)) return;
       loadPreviewData();
       appState.session = storedSession;
+      appState.previewLogin = true;
       resetInactivityTimer();
     }
 
@@ -1169,101 +1181,79 @@ img { max-width:100%; }
       });
     }
 
-    // توليد بيانات أولية واقعية لعدد من المدارس حتى تفتح اللوحات والرسوم البيانية غنية بالبيانات فوراً
-    function seedInitialSampleData() {
-      const ySafe = sanitizeYearKey(appState.settings.year);
-      // نملأ تقارير واقعية لـ 6 مدارس في الربع الأول (منها معتمدة ومنها مسودة) والبقية لم تبدأ بعد
-      const sampleConfigs = [
-        {
-          id: "s01",
-          status: "submitted",
-          values: { k1: 48, k2: 75, k3: 72, k4: 12, k5: 68, k6: 4.5, k7: 82, k8: 16, k9: 62, k10: 78 },
-          baselines: { prev: 25, curr: 22 },
-          notes: "تم تنفيذ خطة الأنشطة الاجتماعية والصحية للربع الأول وتوثيق سجلات الإحالة.",
-          eval: "أداء متميز ومطابق للأدلة المرفقة",
-          action: "الاستمرار في برامج التوعية الصحية للربع الثاني",
-          closeDate: "2026-12-20"
-        },
-        {
-          id: "s03",
-          status: "submitted",
-          values: { k1: 50, k2: 78, k3: 74, k4: 11, k5: 70, k6: 4, k7: 85, k8: 15, k9: 65, k10: 80 },
-          baselines: { prev: 18, curr: 16 },
-          notes: "استيفاء كافة سجلات العيادة المدرسية ومكتب الإرشاد النفسي.",
-          eval: "مكتمل ومستوفٍ لكافة الضوابط",
-          action: "لا يوجد إجراء متأخر",
-          closeDate: "2026-12-18"
-        },
-        {
-          id: "s13",
-          status: "submitted",
-          values: { k1: 42, k2: 68, k3: 65, k4: 8, k5: 60, k6: 6, k7: 76, k8: 13, k9: 55, k10: 72 },
-          baselines: { prev: 25, curr: 23 },
-          notes: "تمت جدولة الفحوصات المتبقية بالتنسيق مع المركز الصحي بسلوق.",
-          eval: "يحتاج دعم في تقليل زمن معالجة الحالات",
-          action: "تنظيم أولويات الإحالة واستكمال الورش التدريبية",
-          closeDate: "2026-12-25"
-        },
-        {
-          id: "s19",
-          status: "draft",
-          values: { k1: 46, k2: 72, k3: 69, k4: 10, k5: 64, k6: 5, k7: 79, k8: "", k9: "", k10: "" },
-          baselines: { prev: 20, curr: 18 },
-          notes: "جاري استكمال حصر برامج التدخل المبكر والدورات التدريبية.",
-          eval: "بانتظار استكمال المؤشرات الثلاثة الأخيرة",
-          action: "استكمال المؤشرات 8 و9 و10 قبل نهاية الربع",
-          closeDate: "2026-12-15"
-        }
-      ];
-
-      sampleConfigs.forEach((cfg) => {
-        const docId = `${cfg.id}_${ySafe}_Q1`;
-        const ev = {};
-        const ca = {};
-        KPIS_DATA.forEach((k) => {
-          ev[k.id] = cfg.values[k.id] !== "" ? [k.evidenceCheckItems[0], k.evidenceCheckItems[1]].filter(Boolean) : [];
-          ca[k.id] = "";
-        });
-        if (cfg.id === "s13") {
-          ca.k6 = "تم تنظيم سجل الإحالات حسب درجة الاستعجال لتقليص مدة المعالجة إلى 4 أيام.";
-        }
-        appState.reports[docId] = {
-          schoolId: cfg.id,
-          year: appState.settings.year,
-          quarter: 1,
-          values: cfg.values,
-          baselines: cfg.baselines,
-          correctiveActions: ca,
-          evidence: ev,
-          notes: cfg.notes,
-          status: cfg.status,
-          history: [
-            { time: "2026-11-25 10:15", text: "تحديث نتائج المؤشرات وحفظ الأدلة" }
-          ],
-          updatedAt: "2026-11-25T10:15:00Z"
-        };
-        appState.reviews[docId] = {
-          schoolId: cfg.id,
-          year: appState.settings.year,
-          quarter: 1,
-          dataCompleteness: cfg.status === "submitted" ? "مكتمل" : "قيد الاستكمال",
-          evidenceStatus: cfg.status === "submitted" ? "مستوفى ومطابق" : "ناقص جزئياً",
-          supervisorEval: cfg.eval,
-          requiredAction: cfg.action,
-          closingDate: cfg.closeDate,
-          updatedAt: "2026-11-26T09:00:00Z"
-        };
-      });
-
-      saveLocalState();
+    function normalizeAcademicYear(value) {
+      const digits = "٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹";
+      const clean = String(value ?? "").trim().replace(/[٠-٩۰-۹]/g, (digit) => digits.indexOf(digit) % 10);
+      const match = /^([1-9][0-9]{3})(?:\s*[\/–—_-]\s*([1-9][0-9]{3}))?$/.exec(clean);
+      if (!match) return null;
+      const first = Number(match[1]);
+      const second = match[2] ? Number(match[2]) : first + 1;
+      if (Math.abs(first - second) !== 1 || second > 9999) return null;
+      return Math.min(first, second) + "/" + Math.max(first, second);
     }
 
-    function sanitizeYearKey(yearStr) {
-      return String(yearStr || "2026_2027").replace(/[^a-zA-Z0-9_-]/g, "_");
+    function storedYear(value) {
+      return typeof value === "string" ? normalizeAcademicYear(value) || value.trim() : "";
+    }
+
+    function yearOptions(years) {
+      return [...new Set(years.map(storedYear).filter(Boolean))].sort((a, b) => b.localeCompare(a, "en"));
+    }
+
+    function readSettings(saved) {
+      const defaults = initialSettings();
+      if (!saved || typeof saved !== "object") return defaults;
+      const savedYear = storedYear(saved.year);
+      const configured = Array.isArray(saved.academicYears);
+      const quarter = Number(saved.currentQuarter);
+      return {
+        ...defaults, ...saved,
+        year: configured && savedYear ? savedYear : DEFAULT_ACADEMIC_YEAR,
+        currentQuarter: configured && [1,2,3,4].includes(quarter) ? quarter : 1,
+        quarterEndDate: configured ? saved.quarterEndDate || "" : "",
+        academicYears: yearOptions([DEFAULT_ACADEMIC_YEAR, savedYear, ...(configured ? saved.academicYears : [])]),
+        targets: saved.targets || defaults.targets
+      };
+    }
+
+    function availableYears() {
+      return yearOptions([
+        ...appState.settings.academicYears, activeYear(),
+        ...Object.values(appState.reports).map((report) => report.year),
+        ...Object.values(appState.reviews).map((review) => review.year)
+      ]);
+    }
+
+    function activeYear() {
+      return appState.selectedPeriod?.year ?? appState.settings.year;
+    }
+
+    function activeQuarter() {
+      return appState.selectedPeriod?.quarter ?? appState.settings.currentQuarter;
+    }
+
+    function activeDeadline(quarter = activeQuarter()) {
+      const settings = appState.settings;
+      return activeYear() === settings.year && quarter === settings.currentQuarter ? settings.quarterEndDate : "";
+    }
+
+    function sanitizeYearKey(year) {
+      return String(year || DEFAULT_ACADEMIC_YEAR).replace(/[^a-zA-Z0-9_-]/g, "_");
     }
 
     function getReportDocId(schoolId, year, quarter) {
-      return `${schoolId}_${sanitizeYearKey(year)}_Q${quarter}`;
+      const canonicalYear = storedYear(year);
+      const id = schoolId + "_" + sanitizeYearKey(canonicalYear) + "_Q" + quarter;
+      // دورة جديدة لهذا العام. تبقى الوثائق السابقة متاحة ضمن نسخة المكتب الاحتياطية.
+      if (canonicalYear === DEFAULT_ACADEMIC_YEAR) return id + FRESH_YEAR_REPORT_SUFFIX;
+      if (appState.reports[id] || appState.reviews[id]) return id;
+      for (const records of [appState.reports, appState.reviews]) {
+        const legacy = Object.entries(records).find(([, record]) =>
+          record.schoolId === schoolId && Number(record.quarter) === quarter && storedYear(record.year) === canonicalYear
+        );
+        if (legacy) return legacy[0];
+      }
+      return id;
     }
 
     function getSchoolById(schoolId) {
@@ -1282,7 +1272,7 @@ img { max-width:100%; }
      * الألوان: أخضر >=100، أصفر 80-99، برتقالي 60-79، أحمر <60
      */
     function getKpiTarget(kpiId, quarter) {
-      const q = quarter || appState.settings.currentQuarter || 1;
+      const q = quarter || activeQuarter() || 1;
       const custom = appState.settings.targets && appState.settings.targets[kpiId];
       if (custom && custom[q] !== undefined && custom[q] !== "") {
         return Number(custom[q]);
@@ -1357,7 +1347,7 @@ img { max-width:100%; }
 
     // حساب ملخص تقرير مدرسة محددة
     function calculateReportSummary(reportObj, quarter) {
-      const q = quarter || (reportObj && reportObj.quarter) || appState.settings.currentQuarter;
+      const q = quarter || (reportObj && reportObj.quarter) || activeQuarter();
       const values = (reportObj && reportObj.values) || {};
       const evidence = (reportObj && reportObj.evidence) || {};
 
@@ -1534,7 +1524,7 @@ img { max-width:100%; }
           clearPendingEdit();
           resetVisibleData();
           appState.session = {
-            uid:user.uid,email:user.email,role:data.role,schoolId:school?.id || null,mode:"firebase"
+            uid:user.uid,role:data.role,schoolId:school?.id || null,mode:"firebase"
           };
           appState.syncStatus = "pending";
           appState.activeTab = "home";
@@ -1563,89 +1553,54 @@ img { max-width:100%; }
       renderApp();
     }
 
-    // الاشتراك اللحظي عبر onSnapshot في Firestore للمدرسة أو المدير
+    // الاستماع إلى الفترة المركزية وسجلات الحساب المصرح له بها.
     function startFirestoreRealtimeListeners() {
       stopFirestoreRealtimeListeners();
-      if (!appState.isFirebaseConfigured || !fbDb || !fbModules || !appState.session) return;
+      const session = appState.session;
+      if (!appState.isFirebaseConfigured || !fbDb || !fbModules || session?.mode !== "firebase") return;
+
       const { fsMod } = fbModules;
-
-      // 1. الاستماع لإعدادات المراقبة settings/main
-      const unsubSettings = fsMod.onSnapshot(
-        fsMod.doc(fbDb, "settings", "main"),
-        (snap) => {
-          if (snap.exists()) {
-            appState.settings = Object.assign({}, appState.settings, snap.data());
-            saveLocalState();
-            renderRealtimeUpdate();
+      const options = { includeMetadataChanges:true };
+      const onError = () => {
+        if (appState.session !== session) return;
+        appState.dataLoadError = true;
+        updateSyncIndicator("warning");
+        renderRealtimeUpdate();
+      };
+      const settings = fsMod.onSnapshot(
+        fsMod.doc(fbDb, "settings", "main"), options,
+        (snapshot) => {
+          if (appState.session !== session) return;
+          if (snapshot.exists()) appState.settings = readSettings(snapshot.data());
+          if (snapshot.exists() || !snapshot.metadata.fromCache || !navigator.onLine) {
+            appState.receivedSettings = true;
           }
-        },
-        () => {}
+          renderRealtimeUpdate();
+        }, onError
       );
-      firestoreUnsubscribers.push(unsubSettings);
+      firestoreUnsubscribers.push(settings);
 
-      if (appState.session.role === "manager") {
-        // المدير يستمع لحظياً لجميع تقارير الـ 23 مدرسة ولجميع المراجعات
-        const unsubReports = fsMod.onSnapshot(
-          fsMod.collection(fbDb, "reports"),
-          { includeMetadataChanges: true },
-          (qSnap) => {
-            qSnap.forEach((d) => {
-              appState.reports[d.id] = d.data();
-            });
-            updateSyncIndicator(qSnap.metadata.hasPendingWrites || qSnap.metadata.fromCache ? "pending" : "online");
-            saveLocalState();
-            renderRealtimeUpdate();
-          },
-          () => {}
-        );
-        const unsubReviews = fsMod.onSnapshot(
-          fsMod.collection(fbDb, "reviews"),
-          (qSnap) => {
-            qSnap.forEach((d) => {
-              appState.reviews[d.id] = d.data();
-            });
-            saveLocalState();
-            renderRealtimeUpdate();
-          },
-          () => {}
-        );
-        firestoreUnsubscribers.push(unsubReports, unsubReviews);
-      } else if (appState.session.role === "school" && appState.session.schoolId) {
-        // المدرسة تستمع فقط لتقاريرها ومراجعاتها الخاصة بها
-        const sid = appState.session.schoolId;
-        const qReports = fsMod.query(
-          fsMod.collection(fbDb, "reports"),
-          fsMod.where("schoolId", "==", sid)
-        );
-        const unsubSchoolRep = fsMod.onSnapshot(
-          qReports,
-          { includeMetadataChanges: true },
-          (qSnap) => {
-            qSnap.forEach((d) => {
-              appState.reports[d.id] = d.data();
-            });
-            updateSyncIndicator(qSnap.metadata.hasPendingWrites || qSnap.metadata.fromCache ? "pending" : "online");
-            saveLocalState();
-            renderRealtimeUpdate();
-          },
-          () => {}
-        );
-        const qReviews = fsMod.query(
-          fsMod.collection(fbDb, "reviews"),
-          fsMod.where("schoolId", "==", sid)
-        );
-        const unsubSchoolRev = fsMod.onSnapshot(
-          qReviews,
-          (qSnap) => {
-            qSnap.forEach((d) => {
-              appState.reviews[d.id] = d.data();
-            });
-            saveLocalState();
-            renderRealtimeUpdate();
-          },
-          () => {}
-        );
-        firestoreUnsubscribers.push(unsubSchoolRep, unsubSchoolRev);
+      for (const name of ["reports", "reviews"]) {
+        const collection = fsMod.collection(fbDb, name);
+        const source = session.role === "manager" ? collection
+          : fsMod.query(collection, fsMod.where("schoolId", "==", session.schoolId));
+        const unsubscribe = fsMod.onSnapshot(source, options, (snapshot) => {
+          if (appState.session !== session) return;
+          const ready = !snapshot.empty || !snapshot.metadata.fromCache || !navigator.onLine;
+          const records = {};
+          snapshot.forEach((doc) => { records[doc.id] = doc.data(); });
+          if (name === "reports") {
+            if (pendingEdit?.session === session) records[pendingEdit.docId] = pendingEdit.report;
+            appState.reports = records;
+            appState.receivedReports ||= ready;
+            updateSyncIndicator(snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache ? "pending" : "online");
+          } else {
+            appState.reviews = records;
+            appState.receivedReviews ||= ready;
+          }
+          renderRealtimeUpdate();
+        }, onError);
+        firestoreUnsubscribers.push(unsubscribe);
       }
     }
 
@@ -1694,16 +1649,28 @@ img { max-width:100%; }
     }
 
     // حفظ إعدادات المراقبة في Firestore
-    async function persistMainSettings() {
-      saveLocalState();
-      if (appState.isFirebaseConfigured && fbDb && fbModules && appState.session && appState.session.mode === "firebase") {
-        try {
-          const { fsMod } = fbModules;
-          await fsMod.setDoc(fsMod.doc(fbDb, "settings", "main"), appState.settings, { merge: true });
-          updateSyncIndicator("synced");
-        } catch (err) {
-          updateSyncIndicator("offline");
-        }
+    async function persistMainSettings(patch = appState.settings, yearsToAdd = []) {
+      const session = appState.session;
+      if (session?.role !== "manager") return false;
+      if (session.mode === "preview") {
+        appState.settings = readSettings({
+          ...appState.settings, ...patch,
+          academicYears:yearOptions([...appState.settings.academicYears, ...(patch.academicYears || []), ...yearsToAdd])
+        });
+        saveLocalState();
+        return true;
+      }
+      if (!fbDb || !fbModules || fbAuth?.currentUser?.uid !== session.uid) return false;
+      try {
+        const { fsMod } = fbModules;
+        const payload = { ...patch };
+        if (yearsToAdd.length) payload.academicYears = fsMod.arrayUnion(...yearOptions(yearsToAdd));
+        await fsMod.setDoc(fsMod.doc(fbDb, "settings", "main"), payload, { merge:true });
+        if (appState.session === session) updateSyncIndicator("synced");
+        return true;
+      } catch {
+        if (appState.session === session) updateSyncIndicator("warning");
+        return false;
       }
     }
 
@@ -1958,7 +1925,7 @@ img { max-width:100%; }
         return `<button type="button" class="axis-card axis-${axis.colorClass}" onclick="${action}" title="${isManager ? "عرض التقارير" : "عرض مؤشرات المحور"}">
           <span class="axis-picture">${designIcon(designIcons[axis.id])}</span>
           <span class="axis-title">${escapeHtml(axis.title)}</span>
-          <strong class="axis-pct">${designPct(averages[axis.id])}</strong>
+          <strong class="axis-pct">${designPct(averages[axis.id] ?? 0)}</strong>
         </button>`;
       }).join("")}</section>`;
     }
@@ -1994,7 +1961,7 @@ img { max-width:100%; }
           ${points.map((n,j) => Number.isFinite(n)
             ? `<circle cx="${x(j)}" cy="${y(n)}" r="5" fill="#286cab" stroke="#c3e3ff" stroke-width="2"/>` : "").join("")}
         </svg><div class="chart-quarter-values" dir="ltr">${points.map((n,j) =>
-          `<div dir="rtl">ربع ${designNumber(j+1)}<b>${designPct(n)}</b></div>`).join("")}</div>
+          `<div dir="rtl">ربع ${designNumber(j+1)}<b>${designPct(n ?? 0)}</b></div>`).join("")}</div>
       </article>`;
     }
     function renderDesignDonut(averages) {
@@ -2012,65 +1979,79 @@ img { max-width:100%; }
       return `<article class="chart-box"><h3>توزيع نتائج المحاور</h3>
         <svg viewBox="0 0 170 135" aria-hidden="true"><circle cx="85" cy="65" r="46" fill="none" stroke="var(--surface-border)" stroke-width="19"/>${arcs}</svg>
         <div class="chart-legend">${AXES_META.map((axis,j) =>
-          `<span><i style="--chart-ink:${designColors[j]}"></i>${escapeHtml(axis.title)} ${designPct(averages[axis.id])}</span>`).join("")}</div>
+          `<span><i style="--chart-ink:${designColors[j]}"></i>${escapeHtml(axis.title)} ${designPct(averages[axis.id] ?? 0)}</span>`).join("")}</div>
       </article>`;
     }
     function renderDesignCharts(score, quarters, averages) {
       return `<section class="charts-panel" aria-label="مؤشرات الأداء"><div class="charts-grid">
-        ${renderDesignGauge(score)}${renderDesignTrend(quarters)}${renderDesignDonut(averages)}
+        ${renderDesignGauge(score ?? 0)}${renderDesignTrend(quarters)}${renderDesignDonut(averages)}
       </div></section>`;
     }
+    function accessCodePrefix(accountId) {
+      return accountId === "manager" ? OFFICE_CODE_PREFIX : accountId.toUpperCase();
+    }
+
+    function parseAccessCode(raw) {
+      const match = /^([a-z0-9]+)-(.+)$/i.exec(String(raw || "").trim());
+      if (!match) return null;
+      const prefix = match[1].toUpperCase();
+      if (prefix === OFFICE_CODE_PREFIX) return { accountId:"manager", secret:match[2] };
+      const accountId = prefix.toLowerCase();
+      return SCHOOLS_LIST.some((school) => school.id === accountId) ? { accountId, secret:match[2] } : null;
+    }
+
+    function authAlias(accountId) {
+      return accountId + "@" + AUTH_ALIAS_DOMAIN;
+    }
+
+    function isPreviewLogin() {
+      return appState.previewLogin || appState.firebaseSetupState === "missing";
+    }
+
     function renderLoginScreen() {
-      const isSchool = appState.loginRoleTab === "school";
-      const schoolOptions = SCHOOLS_LIST.map((school) =>
-        `<option value="${school.id}"${appState.selectedLoginSchoolId===school.id ? " selected" : ""}>${escapeHtml(school.name)}</option>`
-      ).join("");
-      const statusCopy = ({
-        loading:"جارٍ الاتصال بخدمة تسجيل الدخول…",
-        error:"تعذر الاتصال بخدمة تسجيل الدخول. يمكنك إعادة المحاولة أو فتح المعاينة.",
-        missing:"يلزم ربط مشروع Firebase لتسجيل الدخول الفعلي. يمكنك فتح المعاينة."
-      })[appState.firebaseSetupState];
+      const preview = isPreviewLogin();
+      const ready = preview || (appState.firebaseSetupState === "ready" && appState.isFirebaseConfigured);
+      const statusCopy = preview
+        ? "المعاينة المحلية"
+        : ({
+          loading:"جارٍ الاتصال بخدمة تسجيل الدخول…",
+          error:"تعذر الاتصال بخدمة تسجيل الدخول. تحقق من اتصالك وأعد المحاولة."
+        })[appState.firebaseSetupState];
       return `<div class="login-layout">
         ${renderDesignHero("بطاقة الأداء المتوازن","","","login-hero")}
         <section class="bsc-card login-card">
-          <div class="login-heading"><h2>تسجيل الدخول</h2><p>ادخل إلى حساب المدرسة أو مكتب المتابعة.</p></div>
-          <div class="login-segment" aria-label="نوع الحساب">
-            <button type="button" class="btn" aria-pressed="${isSchool}" onclick="switchLoginRoleTab('school')">${designIcon("school")} المدرسة</button>
-            <button type="button" class="btn" aria-pressed="${!isSchool}" onclick="switchLoginRoleTab('manager')">${designIcon("lock")} مدير المكتب</button>
-          </div>
+          <div class="login-heading"><h2>تسجيل الدخول</h2><p>أدخل رمز دخول المدرسة أو المكتب.</p></div>
           ${statusCopy ? `<div class="login-message" role="status">${statusCopy}</div>` : ""}
-          ${appState.firebaseSetupState==="error" ? `<button type="button" class="btn btn-outline" onclick="location.reload()">${designIcon("wifi")} إعادة المحاولة</button>` : ""}
+          ${!preview && appState.firebaseSetupState === "error" ? `<button type="button" class="btn btn-outline" onclick="location.reload()">${designIcon("wifi")} إعادة المحاولة</button>` : ""}
           <form class="login-form" onsubmit="handleLoginSubmit();return false;">
-            ${isSchool
-              ? `<label class="login-field" for="loginSchoolSelect">اسم المدرسة
-                  <select class="input-std" id="loginSchoolSelect" onchange="onLoginSchoolChange(this.value)" required>${schoolOptions}</select>
-                </label>`
-              : `<label class="login-field" for="loginManagerEmail">البريد الإلكتروني للمدير
-                  <input id="loginManagerEmail" class="input-std" type="email" dir="ltr" autocomplete="username" placeholder="${DEFAULT_MANAGER_EMAIL}" required>
-                </label>`}
-            <div class="login-field"><label for="loginPasswordInput">كلمة السر</label>
-              <div class="password-row"><input id="loginPasswordInput" class="input-std" type="password" dir="ltr" autocomplete="current-password" required>
-                <button type="button" class="btn btn-outline" onclick="togglePasswordVisibility('loginPasswordInput',this)" aria-pressed="false">${designIcon("eye")} <span>إظهار</span></button>
+            <div class="login-field"><label for="loginCodeInput">رمز الدخول</label>
+              <div class="password-row"><input id="loginCodeInput" class="input-std" type="password" dir="ltr"
+                autocomplete="current-password" autocapitalize="none" spellcheck="false" required ${ready ? "" : "disabled"}>
+                <button type="button" class="btn btn-outline" onclick="togglePasswordVisibility('loginCodeInput',this)" aria-pressed="false">${designIcon("eye")} <span>إظهار</span></button>
               </div>
             </div>
             <div id="loginErrorBox" class="privacy-alert" role="alert" style="display:${appState.loginError ? "flex" : "none"};">${escapeHtml(appState.loginError)}</div>
-            <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-block"${appState.isFirebaseConfigured ? "" : " disabled"}>${designIcon("lock")} دخول</button>
+            <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-block" ${ready ? "" : "disabled"}>${designIcon("lock")} دخول</button>
           </form>
           <div class="login-preview">
-            <p>المعاينة تستخدم بيانات تجريبية مستقلة.</p>
-            <div class="design-actions">
-              <button type="button" class="btn btn-outline" onclick="enterPreviewSession('school')">${designIcon("school")} معاينة المدرسة</button>
-              <button type="button" class="btn btn-outline" onclick="enterPreviewSession('manager')">${designIcon("reports")} معاينة المدير</button>
-            </div>
+            ${preview
+              ? `<p>رموز المعاينة على هذا الجهاز</p>
+                <div class="design-actions">
+                  <button type="button" class="btn btn-outline" onclick="fillPreviewCode('S01')">مدرسة <code dir="ltr">S01-${PREVIEW_CODE_SECRET}</code></button>
+                  <button type="button" class="btn btn-outline" onclick="fillPreviewCode(OFFICE_CODE_PREFIX)">المكتب <code dir="ltr">${OFFICE_CODE_PREFIX}-${PREVIEW_CODE_SECRET}</code></button>
+                </div>
+                ${appState.firebaseSetupState !== "missing" ? `<button type="button" class="btn btn-outline" onclick="setPreviewLogin(false)">العودة للدخول الفعلي</button>` : ""}`
+              : `<button type="button" class="btn btn-outline" onclick="setPreviewLogin(true)">فتح المعاينة المحلية</button>`}
           </div>
           <button type="button" class="btn btn-outline btn-block" onclick="openHowToUseModal()">${designIcon("help")} كيف أستخدم؟</button>
         </section>
       </div>`;
     }
+
     function renderSchoolHomeScreen(schoolId) {
       const school = getSchoolById(schoolId);
-      const quarter = appState.settings.currentQuarter;
-      const year = appState.settings.year;
+      const quarter = activeQuarter();
+      const year = activeYear();
       const { report } = getOrCreateSchoolReport(schoolId, year, quarter);
       const summary = calculateReportSummary(report, quarter);
       const progress = Math.round(summary.filledCount / summary.totalKpis * 100);
@@ -2082,7 +2063,8 @@ img { max-width:100%; }
         axis.id,axis.kpis.some((id) => Number.isFinite(summary.kpiScores[id])) ? summary.axisAverages[axis.id] : null
       ]));
       const submitted = report.status === "submitted";
-      const label = submitted ? "عرض المؤشرات" : "أكمل التعبئة";
+      const started = Boolean(appState.reports[getReportDocId(schoolId, year, quarter)]);
+      const label = submitted ? "عرض المؤشرات" : started ? "أكمل التعبئة" : "ابدأ التعبئة";
       return `
       ${renderDesignHero(school.name,`${QUARTER_NAMES[quarter]} · ${year}`,
         `<button type="button" class="btn btn-primary" onclick="switchTab('fill','all')">${designIcon(submitted ? "reports" : "edit")} ${label}</button>`)}
@@ -2094,7 +2076,7 @@ img { max-width:100%; }
         </div>
         <div class="section-heading progress-card-actions">
           <span class="progress-extra">أدلة الإثبات ${designNumber(summary.evidenceCompletedCount)} من ${designNumber(summary.totalKpis)}</span>
-          <span class="score-badge ${submitted ? "score-green" : "score-yellow"}">${submitted ? "معتمدة" : "مسودة"}</span>
+          <span class="score-badge ${submitted ? "score-green" : "score-yellow"}">${submitted ? "معتمدة" : started ? "مسودة" : "لم تبدأ"}</span>
         </div>
         <button type="button" class="btn btn-outline btn-block" onclick="switchTab('reports')">${designIcon("reports")} المراجعة والتقارير</button>
       </section>
@@ -2115,16 +2097,18 @@ img { max-width:100%; }
         </button>`).join("")}</section>`;
     }
 
-    window.switchLoginRoleTab = function(role) {
-      if (appState.loginBusy) return;
-      appState.loginRoleTab = role;
+    window.setPreviewLogin = function(enabled) {
+      if (appState.session || appState.loginBusy) return;
+      appState.previewLogin = enabled;
       appState.loginError = "";
-      appState.loginFailedAttempts = 0;
       renderApp();
     };
 
-    window.onLoginSchoolChange = function(schoolId) {
-      appState.selectedLoginSchoolId = schoolId;
+    window.fillPreviewCode = function(prefix) {
+      const field = document.getElementById("loginCodeInput");
+      if (!field || !isPreviewLogin()) return;
+      field.value = prefix + "-" + PREVIEW_CODE_SECRET;
+      field.focus();
       renderLoginError("");
     };
 
@@ -2150,16 +2134,20 @@ img { max-width:100%; }
 
     window.handleLoginSubmit = async function() {
       if (appState.loginBusy || appState.session) return;
-      const password = document.getElementById("loginPasswordInput")?.value || "";
-      if (!password) { renderLoginError("اكتب كلمة السر."); return; }
+      const code = parseAccessCode(document.getElementById("loginCodeInput")?.value);
+      if (!code) {
+        renderLoginError("أدخل رمز الدخول كاملًا كما استلمته من المكتب.");
+        return;
+      }
+      if (isPreviewLogin()) {
+        if (code.secret === PREVIEW_CODE_SECRET) enterPreviewSession(code.accountId);
+        else renderLoginError("رمز المعاينة غير صحيح.");
+        return;
+      }
       if (!appState.isFirebaseConfigured || !fbAuth || !fbModules) {
         renderLoginError("تعذر الاتصال بخدمة الدخول. أعد المحاولة بعد الاتصال بالإنترنت.");
         return;
       }
-      const isSchool = appState.loginRoleTab === "school";
-      const school = getSchoolById(appState.selectedLoginSchoolId);
-      const email = isSchool ? school.email : document.getElementById("loginManagerEmail")?.value.trim();
-      if (!email) { renderLoginError("اكتب بريد مدير المكتب."); return; }
 
       renderLoginError("");
       appState.loginBusy = true;
@@ -2169,45 +2157,47 @@ img { max-width:100%; }
         submit.textContent = "جارٍ تسجيل الدخول…";
       }
       try {
-        const { user } = await fbModules.authMod.signInWithEmailAndPassword(fbAuth,email,password);
+        const { user } = await fbModules.authMod.signInWithEmailAndPassword(fbAuth, authAlias(code.accountId), code.secret);
         if (await resolveFirebaseUserSession(user)) {
           appState.loginFailedAttempts = 0;
-          showToast("تم تسجيل الدخول بنجاح ✓","success");
-        } else renderLoginError(appState.loginError);
+          showToast("تم تسجيل الدخول.", "success");
+        } else {
+          const message = appState.loginError;
+          await fbModules.authMod.signOut(fbAuth);
+          renderLoginError(message);
+        }
       } catch (error) {
         appState.loginFailedAttempts++;
         const message = error.code === "auth/network-request-failed"
           ? "تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت."
           : error.code === "auth/too-many-requests" || appState.loginFailedAttempts >= 3
-          ? "تكررت المحاولات. راجع الحساب وكلمة السر أو تواصل مع المكتب."
-          : "بيانات الدخول غير صحيحة أو الحساب غير مفعّل.";
+            ? "تكررت المحاولات. تحقق من الرمز أو تواصل مع المكتب."
+            : "الرمز غير صحيح أو الحساب غير مفعّل.";
         renderLoginError(message);
       } finally {
         appState.loginBusy = false;
         if (submit && !appState.session) {
           submit.disabled = false;
-          submit.innerHTML = designIcon("lock")+" دخول";
+          submit.innerHTML = designIcon("lock") + " دخول";
         }
       }
     };
 
-    window.enterPreviewSession = function(role) {
-      if (appState.session || appState.loginBusy) return;
-      if (!["manager","school"].includes(role)) return;
+    function enterPreviewSession(accountId) {
       stopFirestoreRealtimeListeners();
       loadPreviewData();
-      const school = getSchoolById(appState.selectedLoginSchoolId);
+      const manager = accountId === "manager";
       appState.session = {
-        uid:role==="manager" ? "preview_manager" : `preview_${school.id}`,
-        role, schoolId:role==="school" ? school.id : null,
-        email:role==="manager" ? DEFAULT_MANAGER_EMAIL : school.email, mode:"preview"
+        uid:"preview_" + accountId, role:manager ? "manager" : "school",
+        schoolId:manager ? null : accountId, mode:"preview"
       };
+      appState.previewLogin = true;
       appState.activeTab = "home";
       appState.loginError = "";
       saveLocalState();
       resetInactivityTimer();
       renderApp();
-    };
+    }
 
     window.performLogout = async function(reasonMsg) {
       const session = appState.session;
@@ -2242,39 +2232,28 @@ img { max-width:100%; }
 
     // الحصول على وثيقة تقرير المدرسة للربع الحالي (أو إنشاؤها فارغة في الذاكرة)
     function getOrCreateSchoolReport(schoolId, year, quarter) {
-      const y = year || appState.settings.year;
-      const q = quarter || appState.settings.currentQuarter;
+      const y = year || activeYear();
+      const q = quarter || activeQuarter();
       const docId = getReportDocId(schoolId, y, q);
 
-      if (!appState.reports[docId]) {
-        const emptyVals = {};
-        const emptyEv = {};
-        const emptyCa = {};
-        KPIS_DATA.forEach((k) => {
-          emptyVals[k.id] = "";
-          emptyEv[k.id] = [];
-          emptyCa[k.id] = "";
-        });
-        appState.reports[docId] = {
-          schoolId,
-          year: y,
-          quarter: q,
-          values: emptyVals,
-          baselines: { prev: "", curr: "" },
-          correctiveActions: emptyCa,
-          evidence: emptyEv,
-          notes: "",
-          status: "draft",
-          history: [],
-          updatedAt: new Date().toISOString()
-        };
-      }
-      return { docId, report: appState.reports[docId] };
+      const existing = appState.reports[docId];
+      if (existing) return { docId, report:existing };
+
+      const values = Object.fromEntries(KPIS_DATA.map((kpi) => [kpi.id, ""]));
+      return {
+        docId,
+        report: {
+          schoolId, year:y, quarter:q, values,
+          baselines:{ prev:"", curr:"" },
+          correctiveActions:{}, evidence:{}, notes:"",
+          status:"draft", history:[]
+        }
+      };
     }
 
     // حساب الأيام المتبقية لنهاية الربع الدراسي
     function getQuarterDeadlineBanner() {
-      const endDateStr = appState.settings.quarterEndDate;
+      const endDateStr = activeDeadline();
       if (!endDateStr) return "";
       const end = new Date(endDateStr + "T23:59:59");
       const now = new Date();
@@ -2284,13 +2263,13 @@ img { max-width:100%; }
       if (diffDays < 0) {
         return `
         <div class="bsc-card" style="background:var(--score-red-bg);border:2px solid var(--score-red);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-          <div style="font-weight:800;color:var(--score-red);">⏰ تنبيه: انتهى موعد تسليم ${QUARTER_NAMES[appState.settings.currentQuarter]} (${escapeHtml(endDateStr)}). يرجى سرعة اعتماد وإرسال البطاقة للمكتب.</div>
+          <div style="font-weight:800;color:var(--score-red);">⏰ تنبيه: انتهى موعد تسليم ${QUARTER_NAMES[activeQuarter()]} (${escapeHtml(endDateStr)}). يرجى سرعة اعتماد وإرسال البطاقة للمكتب.</div>
         </div>`;
       }
       if (diffDays <= 21) {
         return `
         <div class="bsc-card" style="background:var(--score-yellow-bg);border:2px solid var(--score-yellow);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-          <div style="font-weight:800;color:var(--score-yellow);">🔔 تنبيه قرب نهاية الربع: متبقٍ ${diffDays} يوماً على موعد إغلاق ${QUARTER_NAMES[appState.settings.currentQuarter]} (${escapeHtml(endDateStr)}).</div>
+          <div style="font-weight:800;color:var(--score-yellow);">🔔 تنبيه قرب نهاية الربع: متبقٍ ${diffDays} يوماً على موعد إغلاق ${QUARTER_NAMES[activeQuarter()]} (${escapeHtml(endDateStr)}).</div>
         </div>`;
       }
       return "";
@@ -2299,8 +2278,8 @@ img { max-width:100%; }
     // 2. شاشة التعبئة للمدرسة (بطاقة مستقلة لكل مؤشر، لوحة أرقام، أدلة بعلامات ✓، حارس خصوصية)
     function renderSchoolFillScreen(schoolId) {
       const school = getSchoolById(schoolId);
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const { docId, report } = getOrCreateSchoolReport(schoolId, y, q);
       const isLocked = report.status === "submitted" && (!appState.session || appState.session.role !== "manager");
       const summary = calculateReportSummary(report, q);
@@ -2322,8 +2301,9 @@ img { max-width:100%; }
             ✏️ تعبئة بطاقة الأداء — ${escapeHtml(school.name)}
           </h2>
           <p style="margin:2px 0 0;font-size:0.88rem;color:var(--text-muted);font-weight:700;">
-            ${escapeHtml(y)} | ${QUARTER_NAMES[q]} — تُحفظ البيانات تلقائياً كمسودة أثناء الكتابة
+            ${escapeHtml(y)} | ${QUARTER_NAMES[q]} — تُحفظ البيانات تلقائيًا كمسودة أثناء الكتابة.
           </p>
+          <p class="field-hint">تظهر الحقول غير المعبأة بقيمة 0 إلى حين إدخال النتيجة.</p>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span class="score-badge ${summary.scoreMeta.cssClass}">
@@ -2430,11 +2410,11 @@ img { max-width:100%; }
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
               <div>
                 <label style="font-size:0.8rem;font-weight:700;display:block;margin-bottom:4px;">العدد في الفترة السابقة:</label>
-                <input type="number" inputmode="decimal" min="0" step="any" class="input-std" ${isLocked ? "disabled" : ""} value="${escapeHtml(baselines.prev)}" placeholder="مثال: 20" oninput="onBaselineCalcInput('${report.schoolId}', 'prev', this.value)" />
+                <input type="number" inputmode="decimal" min="0" step="any" class="input-std" ${isLocked ? "disabled" : ""} value="${escapeHtml(baselines.prev || 0)}" placeholder="0" onfocus="this.select()" oninput="onBaselineCalcInput('${report.schoolId}', 'prev', this.value)" />
               </div>
               <div>
                 <label style="font-size:0.8rem;font-weight:700;display:block;margin-bottom:4px;">العدد في الفترة الحالية:</label>
-                <input type="number" inputmode="decimal" min="0" step="any" class="input-std" ${isLocked ? "disabled" : ""} value="${escapeHtml(baselines.curr)}" placeholder="مثال: 17" oninput="onBaselineCalcInput('${report.schoolId}', 'curr', this.value)" />
+                <input type="number" inputmode="decimal" min="0" step="any" class="input-std" ${isLocked ? "disabled" : ""} value="${escapeHtml(baselines.curr || 0)}" placeholder="0" onfocus="this.select()" oninput="onBaselineCalcInput('${report.schoolId}', 'curr', this.value)" />
               </div>
             </div>
           </div>
@@ -2460,8 +2440,9 @@ img { max-width:100%; }
               step="any"
               class="input-big"
               ${isLocked ? "disabled" : ""}
-              value="${escapeHtml(actualVal)}"
-              placeholder="اكتب الرقم هنا"
+              value="${escapeHtml(actualVal === "" || actualVal == null ? 0 : actualVal)}"
+              placeholder="0"
+              onfocus="this.select()"
               oninput="onKpiValueInput('${report.schoolId}', '${kpi.id}', this.value)"
             />
           </div>
@@ -2546,8 +2527,8 @@ img { max-width:100%; }
 
     // تحديث القيمة الفعلية للمؤشر فوراً بدون إعادة رسم كامل الصفحة للحفاظ على تركيز لوحة المفاتيح
     window.onKpiValueInput = function(schoolId, kpiId, rawValue) {
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const { docId, report } = getOrCreateSchoolReport(schoolId, y, q);
       if (report.status === "submitted" && (!appState.session || appState.session.role !== "manager")) return;
 
@@ -2582,8 +2563,8 @@ img { max-width:100%; }
 
     // حاسبة خط الأساس التلقائية للمؤشر الرابع ((السابق - الحالي) ÷ السابق × 100)
     window.onBaselineCalcInput = function(schoolId, field, rawVal) {
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const { docId, report } = getOrCreateSchoolReport(schoolId, y, q);
       if (report.status === "submitted" && (!appState.session || appState.session.role !== "manager")) return;
 
@@ -2603,8 +2584,8 @@ img { max-width:100%; }
     };
 
     window.toggleEvidenceItem = function(schoolId, kpiId, itemIdx) {
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const { docId, report } = getOrCreateSchoolReport(schoolId, y, q);
       if (report.status === "submitted" && (!appState.session || appState.session.role !== "manager")) {
         showToast("التقرير معتمد ومغلق؛ لا يمكن تعديل الأدلة إلا بعد فتحه من المدير", "warning");
@@ -2630,8 +2611,8 @@ img { max-width:100%; }
     };
 
     window.onCorrectiveActionInput = function(schoolId, kpiId, textVal) {
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const { docId, report } = getOrCreateSchoolReport(schoolId, y, q);
       if (!report.correctiveActions) report.correctiveActions = {};
       report.correctiveActions[kpiId] = textVal;
@@ -2646,8 +2627,8 @@ img { max-width:100%; }
     };
 
     window.onGeneralNotesInput = function(schoolId, textVal) {
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const { docId, report } = getOrCreateSchoolReport(schoolId, y, q);
       report.notes = textVal;
       report.updatedAt = new Date().toISOString();
@@ -2682,6 +2663,7 @@ img { max-width:100%; }
     }
 
     function scheduleAutoSave(docId, report) {
+      appState.reports[docId] = report;
       saveLocalState();
       if (pendingEdit?.docId && pendingEdit.docId !== docId) flushPendingEdit();
       clearPendingEdit();
@@ -2783,8 +2765,8 @@ img { max-width:100%; }
     // 4. شاشة المراجعة والاعتماد والتقارير والتصدير (للمدرسة)
     function renderSchoolReportsAndSubmitScreen(schoolId) {
       const school = getSchoolById(schoolId);
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const { docId, report } = getOrCreateSchoolReport(schoolId, y, q);
       const summary = calculateReportSummary(report, q);
       const review = appState.reviews[docId] || null;
@@ -2819,7 +2801,7 @@ img { max-width:100%; }
           <div style="background:var(--surface-soft);padding:14px;border-radius:16px;text-align:center;border:1px solid var(--surface-border);">
             <div style="font-size:0.84rem;color:var(--text-muted);font-weight:700;">المتوسط العام للإنجاز</div>
             <div style="font-size:1.55rem;font-weight:900;color:${summary.scoreMeta.hex};">
-              ${summary.rawAverage !== null ? summary.rawAverage + "%" : "—"}
+              ${(summary.rawAverage ?? 0) + "%"}
             </div>
           </div>
         </div>
@@ -2908,9 +2890,9 @@ img { max-width:100%; }
                   <td style="font-weight:700;">${escapeHtml(k.axisSchool)}</td>
                   <td style="font-weight:800;">${escapeHtml(k.kpiSchool)}</td>
                   <td style="text-align:center;font-weight:800;">${tVal}${u}</td>
-                  <td style="text-align:center;font-weight:800;">${aVal !== "" && aVal !== undefined ? aVal + u : "—"}</td>
+                  <td style="text-align:center;font-weight:800;">${(aVal === "" || aVal == null ? 0 : aVal) + u}</td>
                   <td style="text-align:center;">
-                    <span class="score-badge ${meta.cssClass}">${pct !== null ? pct + "%" : "—"}</span>
+                    <span class="score-badge ${meta.cssClass}">${(pct ?? 0) + "%"}</span>
                   </td>
                   <td>${evArr.length > 0 ? escapeHtml(evArr.join("، ")) : '<span style="color:var(--score-red);">لم يُحدد دليل</span>'}</td>
                   <td>${escapeHtml(ca)}</td>
@@ -2934,8 +2916,8 @@ img { max-width:100%; }
 
     // نافذة تأكيد اعتماد وإرسال التقرير للمكتب
     window.confirmSubmitReportToOffice = function(schoolId) {
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const { docId, report } = getOrCreateSchoolReport(schoolId, y, q);
       const summary = calculateReportSummary(report, q);
 
@@ -2982,8 +2964,8 @@ img { max-width:100%; }
       const session = appState.session;
       if (!session || session.role !== "school" || session.schoolId !== schoolId) return;
       closeCustomModal();
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const { docId, report } = getOrCreateSchoolReport(schoolId,y,q);
       if (report.status === "submitted") return;
       flushPendingEdit();
@@ -3012,9 +2994,10 @@ img { max-width:100%; }
      * ============================================================================
      */
     function computeOfficeWideAnalytics(quarter) {
-      const q = quarter || appState.settings.currentQuarter;
-      const y = appState.settings.year;
-      const deadlineDate = appState.settings.quarterEndDate ? new Date(appState.settings.quarterEndDate + "T23:59:59") : null;
+      const q = quarter || activeQuarter();
+      const y = activeYear();
+      const deadline = activeDeadline(q);
+      const deadlineDate = deadline ? new Date(deadline + "T23:59:59") : null;
       const isPastDeadline = deadlineDate && new Date() > deadlineDate;
 
       let submittedCount = 0;
@@ -3046,7 +3029,7 @@ img { max-width:100%; }
           notStartedCount++;
         }
 
-        const isOverdue = statusKey !== "submitted" && (isPastDeadline || summary.filledCount < 5);
+        const isOverdue = statusKey !== "submitted" && (isPastDeadline || (statusKey === "draft" && summary.filledCount < 5));
         if (isOverdue) overdueCount++;
 
         KPIS_DATA.forEach((k) => {
@@ -3116,8 +3099,8 @@ img { max-width:100%; }
     }
 
     function renderManagerHomeScreen() {
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const stats = computeOfficeWideAnalytics(q);
 
       const qOfficeProgression = [1,2,3,4].map((quarter) => {
@@ -3302,8 +3285,8 @@ img { max-width:100%; }
         ${renderSchoolFillScreen(appState.inspectedSchoolId)}`;
       }
 
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const stats = computeOfficeWideAnalytics(q);
 
       return `
@@ -3409,8 +3392,8 @@ img { max-width:100%; }
     };
 
     window.onInlineReviewChange = async function(schoolId, field, value) {
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const docId = getReportDocId(schoolId, y, q);
       if (!appState.reviews[docId]) {
         appState.reviews[docId] = {
@@ -3432,8 +3415,8 @@ img { max-width:100%; }
 
     window.openQuickReviewModal = function(schoolId) {
       const school = getSchoolById(schoolId);
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const docId = getReportDocId(schoolId, y, q);
       const rev = appState.reviews[docId] || {};
 
@@ -3479,8 +3462,8 @@ img { max-width:100%; }
     };
 
     window.saveModalReview = async function(schoolId) {
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const docId = getReportDocId(schoolId, y, q);
       const payload = {
         schoolId,
@@ -3501,8 +3484,8 @@ img { max-width:100%; }
 
     // شاشة التقارير التحليلية ومقارنة الأرباع لمدير المكتب
     function renderManagerReportsScreen() {
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const stats = computeOfficeWideAnalytics(q);
 
       return `
@@ -3559,7 +3542,7 @@ img { max-width:100%; }
                   <td style="text-align:center;font-weight:800;">${getKpiTarget(item.kpi.id, q)}${u}</td>
                   <td style="text-align:center;font-weight:700;">${item.count} من 23</td>
                   <td style="text-align:center;">
-                    <span class="score-badge ${meta.cssClass}">${item.avg !== null ? item.avg + "%" : "—"}</span>
+                    <span class="score-badge ${meta.cssClass}">${(item.avg ?? 0) + "%"}</span>
                   </td>
                   <td style="text-align:center;font-weight:700;">${meta.label}</td>
                 </tr>`;
@@ -3606,9 +3589,7 @@ img { max-width:100%; }
             <h2 style="margin:2px 0;font-size:1.22rem;font-weight:900;color:var(--navy-700);">
               ${isManager ? "🏛️ مدير مكتب الخدمة الاجتماعية والصحة المدرسية – سلوق" : `🏫 مدرسة: ${escapeHtml(schoolObj ? schoolObj.name : "")}`}
             </h2>
-            <div style="font-size:0.86rem;color:var(--text-muted);font-weight:700;" dir="ltr">
-              ${escapeHtml(appState.session ? appState.session.email : "")}
-            </div>
+            ${appState.session.mode === "preview" ? '<p class="field-hint">المعاينة المحلية</p>' : ""}
           </div>
           <button type="button" class="btn btn-danger" onclick="performLogout()">
             🚪 تسجيل الخروج الآمن
@@ -3634,28 +3615,23 @@ img { max-width:100%; }
         </div>
       </div>
 
-      <!-- تغيير كلمة السر الخاصة بالحساب (متاح للمدرسة وللمدير) -->
-      <div class="bsc-card">
-        <h3 style="margin:0 0 8px;font-size:1.08rem;font-weight:900;color:var(--navy-700);">
-          🔑 تغيير كلمة السر الخاصة بالحساب
-        </h3>
-        <p style="margin:0 0 12px;font-size:0.88rem;color:var(--text-muted);font-weight:600;">
-          تستطيع المدرسة تغيير كلمة سرها بنفسها في أي وقت. (لا تقل عن 8 خانات).
-        </p>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 210px), 1fr));gap:10px;margin-bottom:12px;">
-          <div>
-            <label style="font-weight:700;font-size:0.86rem;display:block;margin-bottom:4px;">كلمة السر الجديدة:</label>
-            <input id="newPassInput1" type="password" class="input-std" placeholder="8 خانات أو أكثر" />
-          </div>
-          <div>
-            <label style="font-weight:700;font-size:0.86rem;display:block;margin-bottom:4px;">تأكيد كلمة السر الجديدة:</label>
-            <input id="newPassInput2" type="password" class="input-std" placeholder="أعد كتابة كلمة السر" />
-          </div>
-        </div>
-        <button type="button" class="btn btn-primary" onclick="handleChangeOwnPassword()">
-          💾 تحديث كلمة السر
-        </button>
-      </div>
+      ${appState.session.mode === "firebase" ? `
+        <div class="bsc-card">
+          <h3 style="margin:0 0 8px;font-size:1.08rem;font-weight:900;color:var(--navy-700);">تغيير رمز الدخول</h3>
+          <p class="field-hint">استخدم بداية الرمز <code dir="ltr">${accessCodePrefix(schoolObj?.id || "manager")}-</code> ثم 12 خانة على الأقل.</p>
+          <form class="login-form" onsubmit="changeOwnAccessCode(this);return false;">
+            <label class="login-field" for="currentAccessCode">الرمز الحالي
+              <input id="currentAccessCode" type="password" dir="ltr" class="input-std" autocomplete="current-password" required />
+            </label>
+            <label class="login-field" for="newAccessCode">الرمز الجديد كاملًا
+              <input id="newAccessCode" type="password" dir="ltr" class="input-std" autocomplete="new-password" required />
+            </label>
+            <label class="login-field" for="confirmAccessCode">تأكيد الرمز الجديد
+              <input id="confirmAccessCode" type="password" dir="ltr" class="input-std" autocomplete="new-password" required />
+            </label>
+            <button type="submit" class="btn btn-primary">حفظ رمز الدخول</button>
+          </form>
+        </div>` : ""}
 
       ${isManager ? renderManagerAdminSettingsSection() : ""}`;
     }
@@ -3666,12 +3642,14 @@ img { max-width:100%; }
       <!-- إعدادات المكتب المركزية (الربع، العام، رقم واتساب، موعد الإغلاق) -->
       <div class="bsc-card">
         <h3 style="margin:0 0 12px;font-size:1.12rem;font-weight:900;color:var(--navy-700);">
-          ⚙️ إعدادات المكتب المركزية (الربع الدراسي ورقم واتساب المكتب/الوزارة)
+          ⚙️ إعدادات الفترة الدراسية والمكتب
         </h3>
         <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(100%, 210px), 1fr));gap:12px;margin-bottom:14px;">
           <div>
-            <label style="font-weight:800;font-size:0.88rem;display:block;margin-bottom:4px;">العام الدراسي:</label>
-            <input id="setYearInput" type="text" class="input-std" value="${escapeHtml(s.year)}" placeholder="2026/2027" />
+            <label for="setYearInput" style="font-weight:800;font-size:0.88rem;display:block;margin-bottom:4px;">العام الدراسي الافتراضي</label>
+            <input id="setYearInput" type="text" dir="ltr" class="input-std" list="savedAcademicYears" value="${escapeHtml(s.year)}" placeholder="2025/2026" />
+            <datalist id="savedAcademicYears">${availableYears().map((year) => `<option value="${escapeHtml(year)}"></option>`).join("")}</datalist>
+            <p class="field-hint">اختر سنة أو اكتب بداية سنة جديدة، مثل 2027.</p>
           </div>
           <div>
             <label style="font-weight:800;font-size:0.88rem;display:block;margin-bottom:4px;">الربع الدراسي الحالي:</label>
@@ -3739,40 +3717,24 @@ img { max-width:100%; }
         </div>
       </div>
 
-      <!-- إنشاء حسابات الـ 23 مدرسة عبر نسخة Firebase ثانوية (Secondary App) دون تسجيل خروج المدير -->
       <div class="bsc-card">
-        <h3 style="margin:0 0 8px;font-size:1.12rem;font-weight:900;color:var(--navy-700);">
-          🔐 إنشاء حسابات المدارس الـ 23 وتوليد بطاقات كلمات السر العشوائية (8 خانات)
-        </h3>
-        <p style="margin:0 0 12px;font-size:0.9rem;color:var(--text-muted);line-height:1.6;">
-          تستخدم هذه الأداة نسخة <strong>Firebase Secondary App</strong> لإنشاء الـ 23 حساباً (<code>s01@bsc-saluq.app</code> إلى <code>s23@bsc-saluq.app</code>) بتوليد كلمات سر عشوائية من 8 خانات وتسجيل وثائقهم في مجموعتي <code>users</code> و<code>schools</code> دون أن يُسجَّل خروج المدير.
-        </p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-success" onclick="generateAll23SchoolAccounts()">
-            ⚡ توليد حسابات المدارس الـ 23 وعرض بطاقات كلمات السر
+        <h3 style="margin:0 0 8px;font-size:1.12rem;font-weight:900;color:var(--navy-700);">رموز دخول المدارس</h3>
+        <p class="field-hint">${appState.session.mode === "preview"
+          ? "إصدار رموز المدارس متاح من حساب المكتب الفعلي."
+          : "أنشئ رموزًا للمدارس الجديدة وسلّم كل مدرسة بطاقتها على حدة."}</p>
+        <div class="design-actions">
+          <button type="button" class="btn btn-success" onclick="generateSchoolCodes()" ${appState.issuingCodes || appState.session.mode !== "firebase" ? "disabled" : ""}>
+            ${appState.issuingCodes ? "جارٍ إصدار الرموز…" : "إصدار رموز المدارس"}
           </button>
-          ${appState.generatedCredentials.length > 0 ? `
-            <button type="button" class="btn btn-primary" onclick="printCredentialsCards()">
-              🖨️ طباعة بطاقات كلمات السر الـ 23 للتسليم
-            </button>
-          ` : ""}
+          ${appState.generatedCredentials.some((entry) => entry.code) ? `<button type="button" class="btn btn-primary" onclick="printCredentialsCards()">طباعة بطاقات الرموز</button>` : ""}
         </div>
-
-        ${appState.generatedCredentials.length > 0 ? `
-          <div class="credentials-print-grid">
-            ${appState.generatedCredentials.map((c) => `
-              <div class="cred-card">
-                <div style="font-size:0.78rem;color:var(--text-muted);font-weight:700;">مراقبة التربية والتعليم سلوق (#${c.num})</div>
-                <div style="font-size:1.05rem;font-weight:900;color:var(--navy-700);margin:2px 0 6px;">مدرسة: ${escapeHtml(c.name)}</div>
-                <div style="font-size:0.84rem;" dir="ltr"><strong>Email:</strong> ${escapeHtml(c.email)}</div>
-                <div style="font-size:1.1rem;font-weight:900;color:var(--score-green);margin-top:4px;" dir="ltr">
-                  <strong>كلمة السر:</strong> <code>${escapeHtml(c.password)}</code>
-                </div>
-                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">الحالة: ${escapeHtml(c.statusNote)}</div>
-              </div>
-            `).join("")}
-          </div>
-        ` : ""}
+        ${appState.generatedCredentials.length ? `<div class="credentials-print-grid">
+          ${appState.generatedCredentials.map((entry) => `<div class="cred-card">
+            <strong>${entry.num}. ${escapeHtml(entry.name)}</strong>
+            ${entry.code ? `<div><code dir="ltr">${escapeHtml(entry.code)}</code></div>` : ""}
+            <div class="field-hint">${escapeHtml(entry.statusNote)}</div>
+          </div>`).join("")}
+        </div>` : ""}
       </div>
 
       <!-- النسخ الاحتياطي والاستعادة (Backup & Restore JSON) -->
@@ -3792,184 +3754,177 @@ img { max-width:100%; }
       </div>`;
     }
 
-    window.handleChangeOwnPassword = async function() {
-      const p1 = document.getElementById("newPassInput1")?.value.trim() || "";
-      const p2 = document.getElementById("newPassInput2")?.value.trim() || "";
-
-      if (p1.length < 8) {
-        showToast("كلمة السر الجديدة يجب أن تتكون من 8 خانات على الأقل", "error");
+    window.changeOwnAccessCode = async function(form) {
+      const session = appState.session;
+      const user = fbAuth?.currentUser;
+      if (session?.mode !== "firebase" || user?.uid !== session.uid || !fbModules || form.dataset.saving) return;
+      const accountId = session.schoolId || "manager";
+      const current = parseAccessCode(document.getElementById("currentAccessCode")?.value);
+      const next = parseAccessCode(document.getElementById("newAccessCode")?.value);
+      const confirmation = parseAccessCode(document.getElementById("confirmAccessCode")?.value);
+      if (current?.accountId !== accountId || next?.accountId !== accountId || next.secret.length < 12) {
+        showToast("أدخل الرمز الحالي والجديد ببادئة الحساب واستخدم 12 خانة على الأقل بعد البادئة الجديدة.", "error");
         return;
       }
-      if (p1 !== p2) {
-        showToast("كلمتا السر غير متطابقتين، يرجى التأكد من الكتابة", "error");
+      if (confirmation?.accountId !== accountId || confirmation.secret !== next.secret) {
+        showToast("تأكيد الرمز الجديد غير مطابق.", "error");
         return;
       }
 
-      if (appState.session?.mode === "firebase" && appState.isFirebaseConfigured && fbAuth && fbAuth.currentUser && fbModules) {
-        try {
-          await fbModules.authMod.updatePassword(fbAuth.currentUser, p1);
-          showToast("تم تغيير كلمة السر في Firebase بنجاح ✓", "success");
-          document.getElementById("newPassInput1").value = "";
-          document.getElementById("newPassInput2").value = "";
-        } catch (err) {
-          showToast("يتطلب تغيير كلمة السر تسجيل خروج ثم دخول حديث للحساب أولاً", "warning");
+      form.dataset.saving = "true";
+      const button = form.querySelector("button[type=submit]");
+      button.disabled = true;
+      try {
+        const { authMod } = fbModules;
+        const credential = authMod.EmailAuthProvider.credential(user.email, current.secret);
+        await authMod.reauthenticateWithCredential(user, credential);
+        await authMod.updatePassword(user, next.secret);
+        if (appState.session === session) {
+          form.reset();
+          showToast("تم تحديث رمز الدخول.", "success");
         }
-      } else {
-        showToast("تبديل كلمة السر متاح بعد تسجيل الدخول بحساب فعلي.", "success");
-        document.getElementById("newPassInput1").value = "";
-        document.getElementById("newPassInput2").value = "";
+      } catch {
+        if (appState.session === session) showToast("تعذر تحديث الرمز. تحقق من الرمز الحالي والاتصال.", "error");
+      } finally {
+        button.disabled = false;
+        delete form.dataset.saving;
       }
     };
 
     window.saveManagerGeneralSettings = async function() {
-      const y = document.getElementById("setYearInput")?.value.trim() || "2026/2027";
-      const q = Number(document.getElementById("setQuarterSelect")?.value || "1");
-      const d = document.getElementById("setDeadlineInput")?.value || "";
-      const w = document.getElementById("setWhatsappInput")?.value.trim() || "";
-
-      appState.settings.year = y;
-      appState.settings.currentQuarter = q;
-      appState.settings.quarterEndDate = d;
-      appState.settings.whatsappNumber = w;
-
-      await persistMainSettings();
-      showToast("تم حفظ الإعدادات المركزية وتعميمها بنجاح ✓", "success");
-      renderApp();
+      if (appState.session?.role !== "manager") return;
+      const input = document.getElementById("setYearInput")?.value.trim();
+      const year = normalizeAcademicYear(input) || (availableYears().includes(input) ? input : null);
+      const quarter = Number(document.getElementById("setQuarterSelect")?.value);
+      if (!year || ![1,2,3,4].includes(quarter)) {
+        showToast("أدخل سنة صحيحة مثل 2025/2026، واختر الربع.", "error");
+        return;
+      }
+      const session = appState.session;
+      const settings = appState.settings;
+      const deadline = document.getElementById("setDeadlineInput")?.value || "";
+      const changedPeriod = year !== settings.year || quarter !== settings.currentQuarter;
+      const saved = await persistMainSettings({
+        year,
+        currentQuarter:quarter,
+        quarterEndDate:changedPeriod && deadline === settings.quarterEndDate ? "" : deadline,
+        whatsappNumber:document.getElementById("setWhatsappInput")?.value.trim() || ""
+      }, [...settings.academicYears, year]);
+      if (appState.session !== session) return;
+      if (saved) {
+        appState.selectedPeriod = { year, quarter };
+        showToast("تم حفظ الفترة الافتراضية وإتاحتها للمدارس.", "success");
+        renderApp();
+      } else {
+        showToast("تعذر حفظ الإعدادات. تحقق من الاتصال وحاول مجددًا.", "error");
+      }
     };
 
     window.saveCustomTargetsFromUI = async function() {
-      if (!appState.settings.targets) appState.settings.targets = {};
+      if (appState.session?.role !== "manager") return;
+      const targets = {};
       KPIS_DATA.forEach((k) => {
-        appState.settings.targets[k.id] = {
+        targets[k.id] = {
           1: Number(document.getElementById(`t_${k.id}_1`)?.value ?? k.targets[1]),
           2: Number(document.getElementById(`t_${k.id}_2`)?.value ?? k.targets[2]),
           3: Number(document.getElementById(`t_${k.id}_3`)?.value ?? k.targets[3]),
           4: Number(document.getElementById(`t_${k.id}_4`)?.value ?? k.targets[4])
         };
       });
-      await persistMainSettings();
-      showToast("تم حفظ المستهدفات الفصلية المحدثة بنجاح ✓", "success");
+      const saved = await persistMainSettings({ targets });
+      showToast(saved ? "تم حفظ المستهدفات الفصلية المحدثة." : "تعذر حفظ المستهدفات.", saved ? "success" : "error");
       renderApp();
     };
 
     window.resetTargetsToDefault = async function() {
-      appState.settings.targets = initDefaultTargets();
-      await persistMainSettings();
-      showToast("تمت استعادة المستهدفات الرسمية الافتراضية ✓", "success");
+      const saved = await persistMainSettings({ targets:initDefaultTargets() });
+      showToast(saved ? "تم استعادة المستهدفات الرسمية." : "تعذر حفظ المستهدفات.", saved ? "success" : "error");
       renderApp();
     };
 
-    // توليد كلمة سر عشوائية واضحة من 8 خانات (أحرف كبيرة وصغيرة وأرقام)
-    function generateRandom8CharPassword() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-      let pass = "";
-      const randomValues = new Uint32Array(8);
-      if (window.crypto && window.crypto.getRandomValues) {
-        window.crypto.getRandomValues(randomValues);
-        for (let i = 0; i < 8; i++) {
-          pass += chars[randomValues[i] % chars.length];
-        }
-      } else {
-        for (let i = 0; i < 8; i++) {
-          pass += chars[Math.floor(Math.random() * chars.length)];
-        }
-      }
-      return pass;
+    function generateAccessSecret() {
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const bytes = crypto.getRandomValues(new Uint8Array(12));
+      return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
     }
 
-    // إنشاء الـ 23 حساباً باستخدام نسخة Firebase ثانوية (Secondary App) حتى لا يُسجل خروج المدير
-    window.generateAll23SchoolAccounts = async function() {
-      if (appState.session?.role !== "manager") return;
-      const results = [];
-      let secondaryApp = null;
-      let secondaryAuth = null;
-
-      if (appState.session.mode === "firebase" && appState.isFirebaseConfigured && fbModules && fbDb) {
-        try {
-          const { appMod, authMod, fsMod } = fbModules;
-          secondaryApp = appMod.initializeApp(fbApp.options, "SecondarySchoolCreator_" + Date.now());
-          secondaryAuth = authMod.initializeAuth(secondaryApp,{ persistence:authMod.inMemoryPersistence });
-
-          for (const school of SCHOOLS_LIST) {
-            const password = generateRandom8CharPassword();
-            try {
-              const userCred = await authMod.createUserWithEmailAndPassword(secondaryAuth, school.email, password);
-              const uid = userCred.user.uid;
-              await fsMod.setDoc(fsMod.doc(fbDb, "users", uid), {
-                role: "school",
-                schoolId: school.id,
-                schoolName: school.name,
-                email: school.email,
-                createdAt: new Date().toISOString()
-              });
-              await fsMod.setDoc(fsMod.doc(fbDb, "schools", school.id), {
-                name: school.name,
-                active: true
-              }, { merge: true });
-              await authMod.signOut(secondaryAuth);
-              results.push({
-                num: school.num,
-                id: school.id,
-                name: school.name,
-                email: school.email,
-                password,
-                statusNote: "تم الإنشاء في Firebase ✓"
-              });
-            } catch (createErr) {
-              results.push({
-                num: school.num,
-                id: school.id,
-                name: school.name,
-                email: school.email,
-                password,
-                statusNote: "الحساب موجود مسبقاً في Firebase"
-              });
+    window.generateSchoolCodes = async function() {
+      const session = appState.session;
+      if (session?.role !== "manager" || session.mode !== "firebase" || appState.issuingCodes ||
+          !fbModules || !fbDb || fbAuth?.currentUser?.uid !== session.uid) return;
+      const { appMod, authMod, fsMod } = fbModules;
+      const results = new Map(appState.generatedCredentials.map((entry) => [entry.id, entry]));
+      let secondaryApp;
+      appState.issuingCodes = true;
+      renderApp();
+      try {
+        secondaryApp = appMod.initializeApp(getActiveFirebaseConfig(), "school-code-setup");
+        const secondaryAuth = authMod.initializeAuth(secondaryApp, { persistence:authMod.inMemoryPersistence });
+        for (const school of SCHOOLS_LIST) {
+          if (appState.session !== session) break;
+          if (results.get(school.id)?.code) continue;
+          const secret = generateAccessSecret();
+          let user;
+          let code = "";
+          let statusNote;
+          try {
+            ({ user } = await authMod.createUserWithEmailAndPassword(secondaryAuth, authAlias(school.id), secret));
+            if (appState.session !== session) throw new Error("session ended");
+            const batch = fsMod.writeBatch(fbDb);
+            batch.set(fsMod.doc(fbDb, "users", user.uid), {
+              role:"school", schoolId:school.id, schoolName:school.name, createdAt:new Date().toISOString()
+            });
+            batch.set(fsMod.doc(fbDb, "schools", school.id), { name:school.name, active:true }, { merge:true });
+            await batch.commit();
+            code = accessCodePrefix(school.id) + "-" + secret;
+            statusNote = "تم إصدار الرمز";
+          } catch (error) {
+            statusNote = error.code === "auth/email-already-in-use" ? "الحساب موجود ويستخدم رمزه الحالي"
+              : error.code === "auth/too-many-requests" ? "تعذر الإصدار مؤقتًا. أعد المحاولة لاحقًا"
+              : "تعذر إصدار الرمز. أعد المحاولة";
+            if (user) {
+              try {
+                await authMod.deleteUser(user);
+              } catch {
+                statusNote = "تعذر ربط الحساب. تحقق من هذا الحساب في لوحة Firebase";
+              }
             }
           }
-          try { await appMod.deleteApp(secondaryApp); } catch (e) {}
-        } catch (err) {
-          showToast("حدث خطأ أثناء الاتصال بـ Firebase Secondary App", "error");
+          results.set(school.id, { id:school.id, num:school.num, name:school.name, code, statusNote });
         }
-      } else {
-        // في حال عدم ربط مفاتيح Firebase بعد، نولّد البطاقات الـ 23 بكلمات سر عشوائية من 8 خانات للمعاينة والطباعة
-        SCHOOLS_LIST.forEach((school) => {
-          results.push({
-            num: school.num,
-            id: school.id,
-            name: school.name,
-            email: school.email,
-            password: generateRandom8CharPassword(),
-            statusNote: "بطاقة جاهزة للطباعة (تُربط تلقائياً عند تفعيل Firebase)"
-          });
-        });
+      } catch {
+        if (appState.session === session) showToast("تعذر بدء إصدار الرموز. تحقق من الربط والاتصال.", "error");
+      } finally {
+        if (secondaryApp) {
+          try { await appMod.deleteApp(secondaryApp); } catch { /* انتهت مهمة التطبيق الثانوي */ }
+        }
+        if (appState.session === session) {
+          appState.issuingCodes = false;
+          appState.generatedCredentials = Array.from(results.values());
+          const count = appState.generatedCredentials.filter((entry) => entry.code).length;
+          if (count) showToast("بطاقات الرموز الجاهزة للتسليم " + count, "success");
+          renderApp();
+        }
       }
-
-      appState.generatedCredentials = results;
-      showToast("تم توليد بطاقات حسابات المدارس الـ 23 بكلمات سر عشوائية من 8 خانات ✓", "success");
-      renderApp();
     };
 
     window.printCredentialsCards = function() {
-      if (!appState.generatedCredentials || appState.generatedCredentials.length === 0) return;
+      if (appState.session?.role !== "manager") return;
+      const issued = appState.generatedCredentials.filter((entry) => entry.code);
       const printArea = document.getElementById("printableReportArea");
-      if (!printArea) return;
-
+      if (!printArea || !issued.length) return;
       printArea.innerHTML = `
         <div style="text-align:center;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px;">
-          <h2 style="margin:0;">مراقبة التربية والتعليم سلوق — مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي</h2>
-          <p style="margin:4px 0 0;font-weight:700;">بطاقات بيانات الدخول السرية للمؤسسات التعليمية (23 مدرسة)</p>
+          <h2 style="margin:0;">مراقبة التربية والتعليم سلوق</h2>
+          <p style="margin:4px 0 0;font-weight:700;">بطاقات رموز دخول المدارس</p>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(2, 1fr);gap:12px;">
-          ${appState.generatedCredentials.map((c) => `
-            <div style="border:1.5px solid #000;border-radius:10px;padding:10px;page-break-inside:avoid;">
-              <div style="font-weight:800;font-size:11pt;">#${c.num} — مدرسة: ${escapeHtml(c.name)}</div>
-              <div style="font-size:10pt;margin-top:4px;" dir="ltr"><strong>البريد الداخلي:</strong> ${escapeHtml(c.email)}</div>
-              <div style="font-size:12pt;font-weight:900;margin-top:4px;" dir="ltr"><strong>كلمة السر (8 خانات):</strong> ${escapeHtml(c.password)}</div>
-              <div style="font-size:8.5pt;margin-top:4px;">اختر اسم المدرسة من القائمة في شاشة الدخول ثم أدخل كلمة السر أعلاه.</div>
-            </div>
-          `).join("")}
-        </div>
-      `;
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">
+          ${issued.map((entry) => `<div style="border:1.5px solid #000;border-radius:10px;padding:10px;break-inside:avoid;">
+            <strong>${entry.num}. ${escapeHtml(entry.name)}</strong>
+            <div>رمز الدخول <code dir="ltr">${escapeHtml(entry.code)}</code></div>
+            <p style="margin:4px 0 0;">أدخل الرمز كاملًا في شاشة تسجيل الدخول.</p>
+          </div>`).join("")}
+        </div>`;
       window.print();
     };
 
@@ -4000,7 +3955,7 @@ img { max-width:100%; }
       reader.onload = async function(e) {
         try {
           const parsed = JSON.parse(e.target.result);
-          if (parsed.settings) appState.settings = parsed.settings;
+          if (parsed.settings) appState.settings = readSettings(parsed.settings);
           if (parsed.reports) appState.reports = parsed.reports;
           if (parsed.reviews) appState.reviews = parsed.reviews;
           saveLocalState();
@@ -4228,8 +4183,8 @@ img { max-width:100%; }
         : (appState.session && appState.session.schoolId ? appState.session.schoolId : appState.inspectedSchoolId || "s01");
 
       const schoolObj = getSchoolById(schoolId);
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const { report } = getOrCreateSchoolReport(schoolId, y, q);
       const summary = calculateReportSummary(report, q);
 
@@ -4681,10 +4636,10 @@ img { max-width:100%; }
           ? targetScope
           : (appState.session && appState.session.schoolId ? appState.session.schoolId : appState.inspectedSchoolId || "s01")
       );
-      const q = appState.settings.currentQuarter;
+      const q = activeQuarter();
       const filename = isOfficeAll
-        ? `بطاقة_الأداء_المتوازن_مراقبة_سلوق_الربع_${q}.xlsx`
-        : `بطاقة_الأداء_${schoolObj.name.replace(/\s+/g, "_")}_الربع_${q}.xlsx`;
+        ? `بطاقة_الأداء_المتوازن_مراقبة_سلوق_${sanitizeYearKey(activeYear())}_الربع_${q}.xlsx`
+        : `بطاقة_الأداء_${schoolObj.name.replace(/\s+/g, "_")}_${sanitizeYearKey(activeYear())}_الربع_${q}.xlsx`;
 
       const blob = generateOfficialXlsxBlob(targetScope);
       const url = URL.createObjectURL(blob);
@@ -4705,8 +4660,8 @@ img { max-width:100%; }
      */
     window.shareViaWhatsApp = async function(targetScope) {
       const isOfficeAll = targetScope === "ALL" && appState.session && appState.session.role === "manager";
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
       const phone = String(appState.settings.whatsappNumber || "218910000000").replace(/[^0-9]/g, "");
 
       let messageText = "";
@@ -4714,7 +4669,7 @@ img { max-width:100%; }
 
       if (isOfficeAll) {
         const stats = computeOfficeWideAnalytics(q);
-        filename = `بطاقة_الأداء_المتوازن_مراقبة_سلوق_الربع_${q}.xlsx`;
+        filename = `بطاقة_الأداء_المتوازن_مراقبة_سلوق_${sanitizeYearKey(activeYear())}_الربع_${q}.xlsx`;
         messageText =
           `*بطاقة الأداء المتوازن – مكتب الخدمة الاجتماعية والصحة المدرسية والإرشاد النفسي*\n` +
           `*مراقبة التربية والتعليم سلوق*\n` +
@@ -4730,7 +4685,7 @@ img { max-width:100%; }
         const school = getSchoolById(schoolId);
         const { report } = getOrCreateSchoolReport(schoolId, y, q);
         const summary = calculateReportSummary(report, q);
-        filename = `بطاقة_الأداء_${school.name.replace(/\s+/g, "_")}_الربع_${q}.xlsx`;
+        filename = `بطاقة_الأداء_${school.name.replace(/\s+/g, "_")}_${sanitizeYearKey(activeYear())}_الربع_${q}.xlsx`;
 
         const kpiLines = KPIS_DATA.map((k) => {
           const pct = summary.kpiScores[k.id];
@@ -4776,8 +4731,8 @@ img { max-width:100%; }
     window.printFormattedReport = function(mode, schoolIdParam) {
       const printArea = document.getElementById("printableReportArea");
       if (!printArea) return;
-      const q = appState.settings.currentQuarter;
-      const y = appState.settings.year;
+      const q = activeQuarter();
+      const y = activeYear();
 
       if (mode === "office") {
         const stats = computeOfficeWideAnalytics(q);
@@ -4813,7 +4768,7 @@ img { max-width:100%; }
                   <td style="text-align:center;">${QUARTER_NAMES[q]}</td>
                   <td style="text-align:center;">${escapeHtml(comp)}</td>
                   <td style="text-align:center;">${escapeHtml(ev)}</td>
-                  <td style="text-align:center;font-weight:800;">${r.summary.rawAverage !== null ? r.summary.rawAverage + "%" : "—"}</td>
+                  <td style="text-align:center;font-weight:800;">${(r.summary.rawAverage ?? 0) + "%"}</td>
                   <td>${escapeHtml(rev.supervisorEval || "")}</td>
                   <td>${escapeHtml(rev.requiredAction || "")}</td>
                   <td style="text-align:center;">${escapeHtml(rev.closingDate || "")}</td>
@@ -4877,8 +4832,8 @@ img { max-width:100%; }
                   <td>${escapeHtml(k.goalSchool)}</td>
                   <td style="font-weight:700;">${escapeHtml(k.kpiSchool)}</td>
                   <td style="text-align:center;">${tVal}${u}</td>
-                  <td style="text-align:center;font-weight:700;">${aVal !== "" && aVal !== undefined ? aVal + u : "—"}</td>
-                  <td style="text-align:center;font-weight:800;">${pct !== null ? pct + "%" : "—"}</td>
+                  <td style="text-align:center;font-weight:700;">${(aVal === "" || aVal == null ? 0 : aVal) + u}</td>
+                  <td style="text-align:center;font-weight:800;">${(pct ?? 0) + "%"}</td>
                   <td>${escapeHtml(ev)}</td>
                   <td>${escapeHtml(ca)}</td>
                 </tr>`;
@@ -4887,7 +4842,7 @@ img { max-width:100%; }
             <tfoot>
               <tr>
                 <th colspan="6">المتوسط العام لنسبة الإنجاز (%)</th>
-                <th>${summary.rawAverage !== null ? summary.rawAverage + "%" : "—"}</th>
+                <th>${(summary.rawAverage ?? 0) + "%"}</th>
                 <th colspan="2">ملاحظات المدرسة: ${escapeHtml(report.notes || "لا توجد")}</th>
               </tr>
             </tfoot>
@@ -4916,15 +4871,15 @@ img { max-width:100%; }
           <div style="display:flex;align-items:center;gap:12px;background:var(--surface-soft);padding:12px;border-radius:16px;border:1px solid var(--surface-border);">
             <div style="width:48px;height:48px;border-radius:14px;background:#3B82F6;color:#FFF;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.3rem;flex-shrink:0;">1</div>
             <div>
-              <strong style="font-size:1.02rem;color:var(--navy-700);">اختر اسم مدرستك وسجّل الدخول</strong>
-              <p style="margin:2px 0 0;font-size:0.88rem;color:var(--text-muted);">اختر اسم المدرسة من القائمة، ثم اكتب كلمة السر المكونة من 8 خانات التي استلمتها من المكتب.</p>
+              <strong style="font-size:1.02rem;color:var(--navy-700);">سجّل الدخول برمزك</strong>
+              <p style="margin:2px 0 0;font-size:0.88rem;color:var(--text-muted);">أدخل رمز المدرسة أو المكتب كاملًا في حقل رمز الدخول.</p>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:12px;background:var(--surface-soft);padding:12px;border-radius:16px;border:1px solid var(--surface-border);">
             <div style="width:48px;height:48px;border-radius:14px;background:#22C55E;color:#FFF;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.3rem;flex-shrink:0;">2</div>
             <div>
               <strong style="font-size:1.02rem;color:var(--navy-700);">اضغط على "التعبئة" وأدخل الأرقام</strong>
-              <p style="margin:2px 0 0;font-size:0.88rem;color:var(--text-muted);">لكل مؤشر بطاقة مستقلة واضحة. اكتب النتيجة الفعلية، وستحسب المنظومة النسبة واللون فوراً وتحفظها تلقائياً حتى بدون إنترنت.</p>
+              <p style="margin:2px 0 0;font-size:0.88rem;color:var(--text-muted);">اختر العام والربع، ثم أدخل نتائج المؤشرات. تُحفظ النتائج تلقائيًا ضمن الفترة المختارة.</p>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:12px;background:var(--surface-soft);padding:12px;border-radius:16px;border:1px solid var(--surface-border);">
@@ -4955,6 +4910,35 @@ img { max-width:100%; }
      * [سابع عشر] دالة العرض المركزية (Main Render Loop) والتهيئة عند التشغيل
      * ============================================================================
      */
+    function renderPeriodPicker() {
+      const year = activeYear();
+      const quarter = activeQuarter();
+      return `<section class="bsc-card period-picker" aria-label="الفترة الدراسية">
+        <label for="activeYearSelect">العام الدراسي
+          <select class="input-std" id="activeYearSelect" dir="ltr" onchange="changeActivePeriod()">
+            ${availableYears().map((entry) => `<option value="${escapeHtml(entry)}" ${entry === year ? "selected" : ""}>${escapeHtml(entry)}</option>`).join("")}
+          </select>
+        </label>
+        <label for="activeQuarterSelect">الربع الدراسي
+          <select class="input-std" id="activeQuarterSelect" onchange="changeActivePeriod()">
+            ${Object.entries(QUARTER_NAMES).map(([value, name]) => `<option value="${value}" ${Number(value) === quarter ? "selected" : ""}>${name}</option>`).join("")}
+          </select>
+        </label>
+      </section>`;
+    }
+
+    window.changeActivePeriod = function() {
+      const year = document.getElementById("activeYearSelect")?.value;
+      const quarter = Number(document.getElementById("activeQuarterSelect")?.value);
+      if (!appState.session || !availableYears().includes(year) || ![1,2,3,4].includes(quarter)) return;
+      flushPendingEdit();
+      closeCustomModal();
+      appState.selectedPeriod = { year, quarter };
+      const focusId = document.activeElement?.id;
+      renderApp();
+      if (focusId) document.getElementById(focusId)?.focus();
+    };
+
     function renderApp() {
       const mainEl = document.getElementById("appMainContent");
       const bottomNav = document.getElementById("bottomNavBar");
@@ -4983,17 +4967,28 @@ img { max-width:100%; }
           : getSchoolById(schoolId).name;
       }
 
-      if (appState.activeTab === "home") {
-        mainEl.innerHTML = isManager ? renderManagerHomeScreen() : renderSchoolHomeScreen(schoolId);
-      } else if (appState.activeTab === "fill") {
-        mainEl.innerHTML = isManager ? renderManagerReviewSheetScreen() : renderSchoolFillScreen(schoolId);
-      } else if (appState.activeTab === "goals") {
-        mainEl.innerHTML = renderGoalsAndGuideScreen();
-      } else if (appState.activeTab === "reports") {
-        mainEl.innerHTML = isManager ? renderManagerReportsScreen() : renderSchoolReportsAndSubmitScreen(schoolId);
-      } else if (appState.activeTab === "settings") {
-        mainEl.innerHTML = renderSettingsScreen();
+      if (appState.session.mode === "firebase" &&
+          !(appState.receivedSettings && appState.receivedReports && appState.receivedReviews)) {
+        mainEl.innerHTML = `<section class="bsc-card" role="status">${appState.dataLoadError
+          ? "تعذر تحميل البيانات. تحقق من الاتصال وصلاحية الحساب، ثم أعد فتح الصفحة."
+          : "جارٍ تحميل بيانات المنظومة…"}</section>`;
+        return;
       }
+      appState.selectedPeriod ??= { year:appState.settings.year, quarter:appState.settings.currentQuarter };
+
+      let content = "";
+      if (appState.activeTab === "home") {
+        content = isManager ? renderManagerHomeScreen() : renderSchoolHomeScreen(schoolId);
+      } else if (appState.activeTab === "fill") {
+        content = isManager ? renderManagerReviewSheetScreen() : renderSchoolFillScreen(schoolId);
+      } else if (appState.activeTab === "goals") {
+        content = renderGoalsAndGuideScreen();
+      } else if (appState.activeTab === "reports") {
+        content = isManager ? renderManagerReportsScreen() : renderSchoolReportsAndSubmitScreen(schoolId);
+      } else if (appState.activeTab === "settings") {
+        content = renderSettingsScreen();
+      }
+      mainEl.innerHTML = (["home","fill","reports"].includes(appState.activeTab) ? renderPeriodPicker() : "") + content;
     }
 
     // تشغيل المنظومة وتسجيل الـ Service Worker للعمل بلا إنترنت
